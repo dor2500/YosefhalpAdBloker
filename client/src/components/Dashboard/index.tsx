@@ -249,11 +249,11 @@ const Dashboard = ({
                                             </span>
                                         </div>
                                         <p className="m-0 mt-1" style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.9rem' }}>
-                                            Network-wide DNS AdBlocking, Teleporter Backup, Domain Inspector (pihole -q), Live Tail &amp; Gravity Presets.
+                                            Network-wide DNS AdBlocking, Category Shields, Live DNS Speed Benchmark, Web CLI (pihole), Teleporter &amp; Gravity Hub.
                                         </p>
                                     </div>
                                 </div>
-                                <div className="d-flex align-items-center flex-wrap" style={{ gap: '10px' }}>
+                                <div className="d-flex align-items-center flex-wrap" style={{ gap: '8px' }}>
                                     <RouterLink
                                         to="/pihole-tools"
                                         className="btn btn-sm"
@@ -262,8 +262,27 @@ const Dashboard = ({
                                             color: '#fff',
                                             border: 'none',
                                             fontWeight: 600,
+                                            whiteSpace: 'nowrap',
                                         }}>
-                                        Open Pi-hole Tools
+                                        Pi-hole Suite
+                                    </RouterLink>
+                                    <RouterLink
+                                        to="/pihole-tools?tab=shields"
+                                        className="btn btn-sm btn-outline-info"
+                                        style={{ whiteSpace: 'nowrap' }}>
+                                        Category Shields
+                                    </RouterLink>
+                                    <RouterLink
+                                        to="/pihole-tools?tab=network"
+                                        className="btn btn-sm btn-outline-light"
+                                        style={{ whiteSpace: 'nowrap' }}>
+                                        DNS Benchmark
+                                    </RouterLink>
+                                    <RouterLink
+                                        to="/pihole-tools?tab=cli"
+                                        className="btn btn-sm btn-outline-light"
+                                        style={{ whiteSpace: 'nowrap' }}>
+                                        Web CLI
                                     </RouterLink>
                                 </div>
                             </div>

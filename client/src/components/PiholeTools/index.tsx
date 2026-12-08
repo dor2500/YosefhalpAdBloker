@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import PageTitle from '../ui/PageTitle';
 
 interface SystemInfo {
@@ -104,7 +105,16 @@ const formatUptime = (secs: number) => {
 };
 
 const PiholeTools = () => {
-    const [activeTab, setActiveTab] = useState<ActiveTab>('inspector');
+    const location = useLocation();
+    const getTabFromSearch = (search: string): ActiveTab => {
+        const t = new URLSearchParams(search).get('tab');
+        if (t === 'shields' || t === 'network' || t === 'cli' || t === 'gravity' || t === 'inspector') {
+            return t;
+        }
+        return 'inspector';
+    };
+
+    const [activeTab, setActiveTab] = useState<ActiveTab>(() => getTabFromSearch(location.search));
     const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
     const [bannerMsg, setBannerMsg] = useState<{ type: 'success' | 'danger' | 'info'; text: string } | null>(null);
 
@@ -174,6 +184,10 @@ const PiholeTools = () => {
             // ignore
         }
     }, []);
+
+    useEffect(() => {
+        setActiveTab(getTabFromSearch(location.search));
+    }, [location.search]);
 
     useEffect(() => {
         loadSystemInfo();
@@ -739,6 +753,7 @@ const PiholeTools = () => {
                                             type="button"
                                             disabled={shieldLoading === sh.id}
                                             className={`btn btn-sm ${sh.enabled ? 'btn-outline-success' : 'btn-danger'}`}
+                                            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                                             onClick={() => handleToggleShield(sh.id, !sh.enabled)}>
                                             {sh.enabled ? 'Disable' : 'Enable Shield'}
                                         </button>
