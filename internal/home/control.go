@@ -197,6 +197,11 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodGet, "/control/pihole/teleporter/export", web.handlePiholeTeleporterExport)
 	web.httpReg.Register(http.MethodPost, "/control/pihole/teleporter/import", web.handlePiholeTeleporterImport)
 	web.httpReg.Register(http.MethodPost, "/control/pihole/quick_rule", web.handlePiholeQuickRule)
+	web.httpReg.Register(http.MethodPost, "/control/pihole/dns_benchmark", web.handlePiholeDNSBenchmark)
+	web.httpReg.Register(http.MethodGet, "/control/pihole/debug_report", web.handlePiholeDebugReport)
+	web.httpReg.Register(http.MethodPost, "/control/pihole/local_dns", web.handlePiholeLocalDNS)
+	web.httpReg.Register(http.MethodGet, "/control/pihole/shields", web.handlePiholeGetShields)
+	web.httpReg.Register(http.MethodPost, "/control/pihole/shields/toggle", web.handlePiholeToggleShield)
 
 	mobileConfHandler := newMobileConfigHandler(&mobileConfigHandlerConfig{
 		logger: web.baseLogger,

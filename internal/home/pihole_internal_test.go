@@ -52,3 +52,39 @@ func TestWebAPI_HandlePiholeQuickRule_Validation(t *testing.T) {
 	web.handlePiholeQuickRule(rw, req)
 	assert.Equal(t, http.StatusBadRequest, rw.Code)
 }
+
+func TestWebAPI_HandlePiholeDebugReport(t *testing.T) {
+	web := newTestWeb(t, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/control/pihole/debug_report", nil)
+	rw := httptest.NewRecorder()
+
+	web.handlePiholeDebugReport(rw, req)
+	require.Equal(t, http.StatusOK, rw.Code)
+	assert.Contains(t, rw.Body.String(), "YosefhalpAdBloker Debug Report")
+}
+
+func TestWebAPI_HandlePiholeLocalDNS_Validation(t *testing.T) {
+	web := newTestWeb(t, nil)
+
+	req := httptest.NewRequest(http.MethodPost, "/control/pihole/local_dns", strings.NewReader(`{"domain":"","target":""}`))
+	rw := httptest.NewRecorder()
+
+	web.handlePiholeLocalDNS(rw, req)
+	assert.Equal(t, http.StatusBadRequest, rw.Code)
+}
+
+func TestWebAPI_HandlePiholeGetShields(t *testing.T) {
+	web := newTestWeb(t, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/control/pihole/shields", nil)
+	rw := httptest.NewRecorder()
+
+	web.handlePiholeGetShields(rw, req)
+	require.Equal(t, http.StatusOK, rw.Code)
+
+	var shields []shieldState
+	err := json.Unmarshal(rw.Body.Bytes(), &shields)
+	require.NoError(t, err)
+	assert.Len(t, shields, 5)
+}

@@ -24,8 +24,6 @@ interface CheckHostResult {
     filter_id?: number;
     rule?: string;
     rules?: Array<{ filter_list_id: number; text: string }>;
-    cname?: string;
-    ip_addrs?: string[];
 }
 
 interface QueryLogEntry {
@@ -36,10 +34,34 @@ interface QueryLogEntry {
     };
     client?: string;
     reason?: string;
-    status?: string;
     cached?: boolean;
-    elapsedMs?: string;
 }
+
+interface DNSBenchmarkItem {
+    name: string;
+    address: string;
+    latency_ms: number;
+    status: string;
+}
+
+interface ShieldState {
+    id: string;
+    name: string;
+    enabled: boolean;
+    domains: string[];
+}
+
+interface DebugReportResp {
+    report: string;
+    protection_enabled: boolean;
+    enabled_filters: number;
+    total_filters: number;
+    user_rules_count: number;
+    dns_port: number;
+    http_port: number;
+}
+
+type ActiveTab = 'inspector' | 'shields' | 'network' | 'cli' | 'gravity';
 
 const GRAVITY_PRESETS = [
     {
@@ -65,8 +87,8 @@ const GRAVITY_PRESETS = [
 ];
 
 const REGEX_PRESETS = [
-    { label: 'Smart TV Telemetry (Samsung/LG/Vizio)', pattern: '/^(ads|telemetry|logging|metrics)\\..*(samsung|lge|vizio)\\./' },
-    { label: 'TikTok / ByteDance Trackers', pattern: '/.*(tiktokv|byteoversea|ibytedtos)\\.com$/' },
+    { label: 'Smart TV Telemetry', pattern: '/^(ads|telemetry|logging|metrics)\\..*(samsung|lge|vizio)\\./' },
+    { label: 'TikTok / ByteDance', pattern: '/.*(tiktokv|byteoversea|ibytedtos)\\.com$/' },
     { label: 'Windows Telemetry', pattern: '/^(telemetry|vortex|watson)\\..*\\.microsoft\\.com$/' },
     { label: 'Crypto Miners', pattern: '/.*(coinhive|cryptoloot|minero|coin-hive)\\./' },
 ];
@@ -82,6 +104,7 @@ const formatUptime = (secs: number) => {
 };
 
 const PiholeTools = () => {
+    const [activeTab, setActiveTab] = useState<ActiveTab>('inspector');
     const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
     const [bannerMsg, setBannerMsg] = useState<{ type: 'success' | 'danger' | 'info'; text: string } | null>(null);
 
@@ -95,6 +118,24 @@ const PiholeTools = () => {
     const [quickDomain, setQuickDomain] = useState('');
     const [quickAction, setQuickAction] = useState<'block' | 'allow' | 'regex'>('block');
 
+    // Shields
+    const [shields, setShields] = useState<ShieldState[]>([]);
+    const [shieldLoading, setShieldLoading] = useState<string | null>(null);
+
+    // DNS Benchmark & Local DNS
+    const [benchResults, setBenchResults] = useState<DNSBenchmarkItem[]>([]);
+    const [benchRunning, setBenchRunning] = useState(false);
+    const [localDomain, setLocalDomain] = useState('');
+    const [localTarget, setLocalTarget] = useState('');
+
+    // Web CLI & Debug Report (pihole -d)
+    const [cliInput, setCliInput] = useState('');
+    const [cliHistory, setCliHistory] = useState<string[]>([
+        'YosefhalpAdBloker Web CLI v1.0 (AdGuard Home + Pi-hole Engine)',
+        'Type "help" for available commands (e.g. pihole status, pihole -q doubleclick.net, pihole -d, pihole bench)',
+    ]);
+    const [debugReport, setDebugReport] = useState<DebugReportResp | null>(null);
+
     // Live Tail (pihole -t)
     const [tailEnabled, setTailEnabled] = useState(true);
     const [tailLogs, setTailLogs] = useState<QueryLogEntry[]>([]);
@@ -107,12 +148,18 @@ const PiholeTools = () => {
     const loadSystemInfo = useCallback(async () => {
         try {
             const res = await fetch('control/pihole/system_info');
-            if (res.ok) {
-                const data = await res.json();
-                setSysInfo(data);
-            }
+            if (res.ok) setSysInfo(await res.json());
         } catch {
-            // ignore transient errors
+            // ignore
+        }
+    }, []);
+
+    const loadShields = useCallback(async () => {
+        try {
+            const res = await fetch('control/pihole/shields');
+            if (res.ok) setShields(await res.json());
+        } catch {
+            // ignore
         }
     }, []);
 
@@ -124,14 +171,15 @@ const PiholeTools = () => {
                 setTailLogs(Array.isArray(data.data) ? data.data : []);
             }
         } catch {
-            // ignore transient errors
+            // ignore
         }
     }, []);
 
     useEffect(() => {
         loadSystemInfo();
+        loadShields();
         loadTailLogs();
-    }, [loadSystemInfo, loadTailLogs]);
+    }, [loadSystemInfo, loadShields, loadTailLogs]);
 
     useEffect(() => {
         if (!tailEnabled) return undefined;
@@ -152,11 +200,8 @@ const PiholeTools = () => {
                 qtype: inspectQtype,
             });
             const res = await fetch(`control/filtering/check_host?${params.toString()}`);
-            if (!res.ok) {
-                throw new Error(await res.text());
-            }
-            const data = await res.json();
-            setInspectResult(data);
+            if (!res.ok) throw new Error(await res.text());
+            setInspectResult(await res.json());
         } catch (err: any) {
             notify('danger', `Domain check failed: ${err?.message || 'Unknown error'}`);
         } finally {
@@ -173,16 +218,9 @@ const PiholeTools = () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, domain: clean }),
             });
-            if (!res.ok) {
-                throw new Error(await res.text());
-            }
+            if (!res.ok) throw new Error(await res.text());
             const data = await res.json();
-            notify(
-                'success',
-                data.added
-                    ? `Rule added: ${data.rule}`
-                    : `Rule already active: ${data.rule}`,
-            );
+            notify('success', data.added ? `Rule added: ${data.rule}` : `Rule already active: ${data.rule}`);
             loadSystemInfo();
         } catch (err: any) {
             notify('danger', `Failed to add rule: ${err?.message || 'Unknown error'}`);
@@ -196,6 +234,17 @@ const PiholeTools = () => {
             notify('success', 'DNS cache flushed successfully (pihole restartdns).');
         } catch (err: any) {
             notify('danger', `Failed to flush DNS cache: ${err?.message || 'Unknown error'}`);
+        }
+    };
+
+    const handleFlushLogs = async () => {
+        try {
+            const res = await fetch('control/querylog_clear', { method: 'POST' });
+            if (!res.ok) throw new Error(await res.text());
+            setTailLogs([]);
+            notify('success', 'Query logs flushed successfully (pihole -f).');
+        } catch (err: any) {
+            notify('danger', `Failed to flush query logs: ${err?.message || 'Unknown error'}`);
         }
     };
 
@@ -220,11 +269,7 @@ const PiholeTools = () => {
             const res = await fetch('control/filtering/add_url', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name: preset.name,
-                    url: preset.url,
-                    whitelist: false,
-                }),
+                body: JSON.stringify({ name: preset.name, url: preset.url, whitelist: false }),
             });
             if (!res.ok) throw new Error(await res.text());
             notify('success', `Added blocklist: ${preset.name}`);
@@ -246,11 +291,9 @@ const PiholeTools = () => {
             });
             if (!res.ok) throw new Error(await res.text());
             const data = await res.json();
-            notify(
-                'success',
-                `Teleporter restore complete: ${data.imported_rules} custom rules applied.`,
-            );
+            notify('success', `Teleporter restore complete: ${data.imported_rules} custom rules applied.`);
             loadSystemInfo();
+            loadShields();
         } catch (err: any) {
             notify('danger', `Teleporter import failed: ${err?.message || 'Invalid backup file'}`);
         } finally {
@@ -258,27 +301,202 @@ const PiholeTools = () => {
         }
     };
 
+    const handleToggleShield = async (id: string, nextEnabled: boolean) => {
+        setShieldLoading(id);
+        try {
+            const res = await fetch('control/pihole/shields/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, enabled: nextEnabled }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            await loadShields();
+            await loadSystemInfo();
+            notify('success', `Shield "${id}" ${nextEnabled ? 'enabled' : 'disabled'}.`);
+        } catch (err: any) {
+            notify('danger', `Failed to update shield: ${err?.message || 'Unknown error'}`);
+        } finally {
+            setShieldLoading(null);
+        }
+    };
+
+    const handleRunBenchmark = async () => {
+        setBenchRunning(true);
+        try {
+            const res = await fetch('control/pihole/dns_benchmark', { method: 'POST' });
+            if (!res.ok) throw new Error(await res.text());
+            setBenchResults(await res.json());
+        } catch (err: any) {
+            notify('danger', `DNS benchmark failed: ${err?.message || 'Unknown error'}`);
+        } finally {
+            setBenchRunning(false);
+        }
+    };
+
+    const handleAddLocalDNS = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!localDomain.trim() || !localTarget.trim()) return;
+        try {
+            const res = await fetch('control/pihole/local_dns', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    record_type: 'AUTO',
+                    domain: localDomain.trim(),
+                    target: localTarget.trim(),
+                }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
+            notify('success', `Local DNS record saved: ${data.rule}`);
+            setLocalDomain('');
+            setLocalTarget('');
+            loadSystemInfo();
+        } catch (err: any) {
+            notify('danger', `Failed to save Local DNS record: ${err?.message || 'Unknown error'}`);
+        }
+    };
+
+    const handleFetchDebugReport = async () => {
+        try {
+            const res = await fetch('control/pihole/debug_report');
+            if (!res.ok) throw new Error(await res.text());
+            const data: DebugReportResp = await res.json();
+            setDebugReport(data);
+            return data.report;
+        } catch (err: any) {
+            notify('danger', `Failed to run diagnostics: ${err?.message || 'Unknown error'}`);
+            return null;
+        }
+    };
+
+    const runCliCommand = async (raw: string) => {
+        const cmd = raw.trim();
+        if (!cmd) return;
+        const append = (lines: string[]) => setCliHistory((prev) => [...prev, `$ ${cmd}`, ...lines]);
+
+        const parts = cmd.split(/\s+/);
+        const lower = cmd.toLowerCase();
+
+        if (lower === 'help') {
+            append([
+                'Available commands:',
+                '  pihole status            - Show DNS protection & filter summary',
+                '  pihole -q <domain>       - Query active blocklists/rules for a domain',
+                '  pihole -b <domain>       - Block a domain immediately',
+                '  pihole -w <domain>       - Whitelist/allow a domain immediately',
+                '  pihole -g                - Update Gravity / refresh blocklists',
+                '  pihole -f                - Flush DNS query logs',
+                '  pihole restartdns        - Flush DNS resolver cache',
+                '  pihole -d                - Run full system & DNS debug diagnostics',
+                '  pihole bench             - Run live upstream DNS latency benchmark',
+                '  clear                    - Clear terminal output',
+            ]);
+            return;
+        }
+
+        if (lower === 'clear') {
+            setCliHistory([]);
+            return;
+        }
+
+        if (lower === 'pihole status') {
+            const res = await fetch('control/pihole/system_info');
+            const info: SystemInfo = await res.json();
+            append([
+                `[✓] App: ${info.app_name} v${info.version} (${info.os}/${info.arch})`,
+                `[✓] DNS Shield: ${info.protection_enabled ? 'ACTIVE' : 'PAUSED'}`,
+                `[✓] Active Blocklists: ${info.filters_count} | Custom Rules: ${info.user_rules_count}`,
+                `[✓] Memory: ${info.mem_alloc_mb} MB | Uptime: ${formatUptime(info.uptime_seconds)}`,
+            ]);
+            return;
+        }
+
+        if (parts[0] === 'pihole' && parts[1] === '-q' && parts[2]) {
+            const res = await fetch(`control/filtering/check_host?name=${encodeURIComponent(parts[2])}&qtype=A`);
+            const data: CheckHostResult = await res.json();
+            append([
+                `Domain: ${parts[2]}`,
+                `Result: ${data.reason || 'NotFilteredNotFound'}`,
+                data.rule ? `Matched Rule: ${data.rule}` : 'No blocking rule matched.',
+            ]);
+            return;
+        }
+
+        if (parts[0] === 'pihole' && (parts[1] === '-b' || parts[1] === '-w') && parts[2]) {
+            const action = parts[1] === '-b' ? 'block' : 'allow';
+            const res = await fetch('control/pihole/quick_rule', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, domain: parts[2] }),
+            });
+            const data = await res.json();
+            append([`[✓] ${data.added ? 'Added' : 'Already present'}: ${data.rule}`]);
+            loadSystemInfo();
+            return;
+        }
+
+        if (lower === 'pihole -g') {
+            await handleRefreshGravity();
+            append(['[✓] Gravity blocklists refreshed.']);
+            return;
+        }
+
+        if (lower === 'pihole -f') {
+            await handleFlushLogs();
+            append(['[✓] Query logs flushed.']);
+            return;
+        }
+
+        if (lower === 'pihole restartdns') {
+            await handleFlushCache();
+            append(['[✓] DNS resolver cache cleared.']);
+            return;
+        }
+
+        if (lower === 'pihole -d') {
+            const report = await handleFetchDebugReport();
+            append(report ? report.split('\n') : ['[x] Failed to generate debug report.']);
+            return;
+        }
+
+        if (lower === 'pihole bench') {
+            const res = await fetch('control/pihole/dns_benchmark', { method: 'POST' });
+            const items: DNSBenchmarkItem[] = await res.json();
+            setBenchResults(items);
+            append(items.map((x) => `  ${x.name.padEnd(20)} ${x.address.padEnd(16)} ${x.latency_ms} ms (${x.status})`));
+            return;
+        }
+
+        append([`Unknown command: "${cmd}". Type "help" for available commands.`]);
+    };
+
     const isBlockedReason = (reason?: string) =>
         Boolean(reason && reason.toLowerCase().includes('filtered'));
 
+    const tabBtn = (id: ActiveTab, label: string) => (
+        <button
+            type="button"
+            className={`btn btn-sm ${activeTab === id ? 'btn-info' : 'btn-outline-primary'}`}
+            onClick={() => setActiveTab(id)}>
+            {label}
+        </button>
+    );
+
     return (
         <>
-            <PageTitle title="YosefhalpAdBloker — Pi-hole Tools" />
+            <PageTitle title="YosefhalpAdBloker — Pi-hole & Cyber Ops Suite" />
 
             {bannerMsg && (
                 <div className={`alert alert-${bannerMsg.type} alert-dismissible`} role="alert">
                     {bannerMsg.text}
-                    <button
-                        type="button"
-                        className="close"
-                        aria-label="Close"
-                        onClick={() => setBannerMsg(null)}>
+                    <button type="button" className="close" aria-label="Close" onClick={() => setBannerMsg(null)}>
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
             )}
 
-            {/* YosefhalpAdBloker System Telemetry Banner */}
+            {/* YosefhalpAdBloker Telemetry Banner */}
             <div
                 className="card mb-4"
                 style={{
@@ -317,8 +535,11 @@ const PiholeTools = () => {
                             <button type="button" className="btn btn-sm btn-info" onClick={handleFlushCache}>
                                 Flush DNS Cache
                             </button>
+                            <button type="button" className="btn btn-sm btn-warning" onClick={handleFlushLogs}>
+                                Flush Logs (pihole -f)
+                            </button>
                             <button type="button" className="btn btn-sm btn-success" onClick={handleRefreshGravity}>
-                                Update Gravity Lists
+                                Update Gravity
                             </button>
                         </div>
                     </div>
@@ -334,7 +555,7 @@ const PiholeTools = () => {
                             <div className="col-6 col-md-3 mb-2">
                                 <div className="p-2 rounded" style={{ background: 'rgba(255,255,255,0.08)' }}>
                                     <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{sysInfo.user_rules_count}</div>
-                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>Custom / Regex Rules</div>
+                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>Custom / Shield Rules</div>
                                 </div>
                             </div>
                             <div className="col-6 col-md-3 mb-2">
@@ -351,290 +572,448 @@ const PiholeTools = () => {
                             </div>
                         </div>
                     )}
+
+                    {/* Sub-navigation Tabs */}
+                    <div className="d-flex flex-wrap mt-3 pt-3" style={{ gap: '8px', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
+                        {tabBtn('inspector', 'Inspector & Teleporter')}
+                        {tabBtn('shields', 'Category Shields (Focus)')}
+                        {tabBtn('network', 'DNS Benchmark & Local DNS')}
+                        {tabBtn('cli', 'Pi-hole Web CLI & Debug')}
+                        {tabBtn('gravity', 'Gravity Hub & Live Tail')}
+                    </div>
                 </div>
             </div>
 
-            <div className="row row-cards">
-                {/* 1. Domain Query Inspector (pihole -q) */}
-                <div className="col-lg-6">
-                    <div className="card">
-                        <div className="card-header">
-                            <h3 className="card-title">Domain Inspector (pihole -q)</h3>
-                        </div>
-                        <div className="card-body">
-                            <p className="text-muted">
-                                Check which blocklist, allowlist, or custom rule matches a domain without sending a real DNS request.
-                            </p>
-                            <form onSubmit={handleInspect} className="d-flex flex-wrap" style={{ gap: '8px' }}>
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    style={{ flex: '1 1 220px' }}
-                                    placeholder="e.g. doubleclick.net"
-                                    value={inspectDomain}
-                                    onChange={(e) => setInspectDomain(e.target.value)}
-                                />
-                                <select
-                                    className="form-control"
-                                    style={{ width: '95px' }}
-                                    value={inspectQtype}
-                                    onChange={(e) => setInspectQtype(e.target.value)}>
-                                    <option value="A">A</option>
-                                    <option value="AAAA">AAAA</option>
-                                    <option value="CNAME">CNAME</option>
-                                    <option value="TXT">TXT</option>
-                                </select>
-                                <button type="submit" className="btn btn-primary" disabled={inspectLoading}>
-                                    {inspectLoading ? 'Checking...' : 'Check Domain'}
-                                </button>
-                            </form>
-
-                            {inspectResult && (
-                                <div className="mt-3 p-3 rounded border">
-                                    <div className="d-flex align-items-center justify-content-between flex-wrap" style={{ gap: '8px' }}>
-                                        <div>
-                                            <strong>Status: </strong>
-                                            <span
-                                                className={`badge ${
-                                                    isBlockedReason(inspectResult.reason)
-                                                        ? 'badge-danger'
-                                                        : 'badge-success'
-                                                }`}>
-                                                {inspectResult.reason || 'NotFilteredNotFound'}
-                                            </span>
-                                        </div>
-                                        <div className="d-flex" style={{ gap: '6px' }}>
-                                            <button
-                                                type="button"
-                                                className="btn btn-xs btn-outline-danger"
-                                                onClick={() => handleQuickRule('block', inspectDomain)}>
-                                                Block
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="btn btn-xs btn-outline-success"
-                                                onClick={() => handleQuickRule('allow', inspectDomain)}>
-                                                Allow
-                                            </button>
-                                        </div>
-                                    </div>
-                                    {inspectResult.rule && (
-                                        <div className="mt-2">
-                                            <strong>Matched Rule: </strong>
-                                            <code>{inspectResult.rule}</code>
-                                        </div>
-                                    )}
-                                    {inspectResult.rules && inspectResult.rules.length > 0 && (
-                                        <div className="mt-2">
-                                            <strong>All Matching Rules:</strong>
-                                            <ul className="mb-0 mt-1 pl-4">
-                                                {inspectResult.rules.map((r, idx) => (
-                                                    <li key={idx}>
-                                                        <code>{r.text}</code> (List #{r.filter_list_id})
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* 2. Teleporter (Backup & Restore) & Quick Regex */}
-                <div className="col-lg-6">
-                    <div className="card">
-                        <div className="card-header">
-                            <h3 className="card-title">Teleporter (Backup &amp; Restore)</h3>
-                        </div>
-                        <div className="card-body">
-                            <p className="text-muted">
-                                Export or restore your YosefhalpAdBloker custom rules, blocklists, rewrites, and DNS configuration as a portable JSON bundle.
-                            </p>
-                            <div className="d-flex flex-wrap mb-4" style={{ gap: '10px' }}>
-                                <a
-                                    href="control/pihole/teleporter/export"
-                                    className="btn btn-outline-primary"
-                                    download="yosefhalp-teleporter-backup.json">
-                                    Export Teleporter Backup
-                                </a>
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-secondary"
-                                    onClick={() => fileInputRef.current?.click()}>
-                                    Import Teleporter JSON
-                                </button>
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    accept=".json,application/json"
-                                    style={{ display: 'none' }}
-                                    onChange={handleTeleporterImport}
-                                />
+            {activeTab === 'inspector' && (
+                <div className="row row-cards">
+                    <div className="col-lg-6">
+                        <div className="card">
+                            <div className="card-header">
+                                <h3 className="card-title">Domain Inspector (pihole -q)</h3>
                             </div>
-
-                            <hr />
-                            <h5>Quick Blacklist / Whitelist / Regex</h5>
-                            <div className="d-flex flex-wrap mb-2" style={{ gap: '8px' }}>
-                                <select
-                                    className="form-control"
-                                    style={{ width: '115px' }}
-                                    value={quickAction}
-                                    onChange={(e) => setQuickAction(e.target.value as 'block' | 'allow' | 'regex')}>
-                                    <option value="block">Block</option>
-                                    <option value="allow">Allow</option>
-                                    <option value="regex">Regex</option>
-                                </select>
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    style={{ flex: '1 1 200px' }}
-                                    placeholder={quickAction === 'regex' ? '/^ads\\..*/' : 'example.com'}
-                                    value={quickDomain}
-                                    onChange={(e) => setQuickDomain(e.target.value)}
-                                />
-                                <button
-                                    type="button"
-                                    className="btn btn-primary"
-                                    onClick={() => {
-                                        handleQuickRule(quickAction, quickDomain);
-                                        setQuickDomain('');
-                                    }}>
-                                    Add Rule
-                                </button>
-                            </div>
-                            <div className="d-flex flex-wrap" style={{ gap: '6px' }}>
-                                {REGEX_PRESETS.map((preset) => (
-                                    <button
-                                        key={preset.label}
-                                        type="button"
-                                        className="btn btn-xs btn-outline-info"
-                                        onClick={() => handleQuickRule('regex', preset.pattern)}>
-                                        + {preset.label}
+                            <div className="card-body">
+                                <p className="text-muted">
+                                    Check which blocklist, allowlist, or custom rule matches a domain without sending a live DNS request.
+                                </p>
+                                <form onSubmit={handleInspect} className="d-flex flex-wrap" style={{ gap: '8px' }}>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        style={{ flex: '1 1 220px' }}
+                                        placeholder="e.g. doubleclick.net"
+                                        value={inspectDomain}
+                                        onChange={(e) => setInspectDomain(e.target.value)}
+                                    />
+                                    <select
+                                        className="form-control"
+                                        style={{ width: '95px' }}
+                                        value={inspectQtype}
+                                        onChange={(e) => setInspectQtype(e.target.value)}>
+                                        <option value="A">A</option>
+                                        <option value="AAAA">AAAA</option>
+                                        <option value="CNAME">CNAME</option>
+                                        <option value="TXT">TXT</option>
+                                    </select>
+                                    <button type="submit" className="btn btn-primary" disabled={inspectLoading}>
+                                        {inspectLoading ? 'Checking...' : 'Check Domain'}
                                     </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                                </form>
 
-                {/* 3. Gravity Presets (One-Click Pi-hole Blocklists) */}
-                <div className="col-lg-12">
-                    <div className="card">
-                        <div className="card-header">
-                            <h3 className="card-title">Gravity Hub — Popular Pi-hole &amp; AdGuard Blocklists</h3>
-                        </div>
-                        <div className="card-body">
-                            <div className="row">
-                                {GRAVITY_PRESETS.map((preset) => (
-                                    <div className="col-md-6 mb-3" key={preset.url}>
-                                        <div className="p-3 border rounded d-flex justify-content-between align-items-center" style={{ gap: '12px' }}>
+                                {inspectResult && (
+                                    <div className="mt-3 p-3 rounded border">
+                                        <div className="d-flex align-items-center justify-content-between flex-wrap" style={{ gap: '8px' }}>
                                             <div>
-                                                <div style={{ fontWeight: 600 }}>{preset.name}</div>
-                                                <div className="text-muted" style={{ fontSize: '0.82rem' }}>{preset.desc}</div>
+                                                <strong>Status: </strong>
+                                                <span className={`badge ${isBlockedReason(inspectResult.reason) ? 'badge-danger' : 'badge-success'}`}>
+                                                    {inspectResult.reason || 'NotFilteredNotFound'}
+                                                </span>
                                             </div>
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-outline-success"
-                                                style={{ flexShrink: 0 }}
-                                                onClick={() => handleAddPresetList(preset)}>
-                                                + Add List
-                                            </button>
+                                            <div className="d-flex" style={{ gap: '6px' }}>
+                                                <button type="button" className="btn btn-xs btn-outline-danger" onClick={() => handleQuickRule('block', inspectDomain)}>
+                                                    Block
+                                                </button>
+                                                <button type="button" className="btn btn-xs btn-outline-success" onClick={() => handleQuickRule('allow', inspectDomain)}>
+                                                    Allow
+                                                </button>
+                                            </div>
                                         </div>
+                                        {inspectResult.rule && (
+                                            <div className="mt-2">
+                                                <strong>Matched Rule: </strong>
+                                                <code>{inspectResult.rule}</code>
+                                            </div>
+                                        )}
                                     </div>
-                                ))}
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-lg-6">
+                        <div className="card">
+                            <div className="card-header">
+                                <h3 className="card-title">Teleporter (Backup &amp; Restore)</h3>
+                            </div>
+                            <div className="card-body">
+                                <p className="text-muted">
+                                    Export or restore your YosefhalpAdBloker custom rules, blocklists, rewrites, and DNS configuration as JSON.
+                                </p>
+                                <div className="d-flex flex-wrap mb-4" style={{ gap: '10px' }}>
+                                    <a href="control/pihole/teleporter/export" className="btn btn-outline-primary" download="yosefhalp-teleporter-backup.json">
+                                        Export Teleporter Backup
+                                    </a>
+                                    <button type="button" className="btn btn-outline-secondary" onClick={() => fileInputRef.current?.click()}>
+                                        Import Teleporter JSON
+                                    </button>
+                                    <input ref={fileInputRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleTeleporterImport} />
+                                </div>
+
+                                <hr />
+                                <h5>Quick Blacklist / Whitelist / Regex</h5>
+                                <div className="d-flex flex-wrap mb-2" style={{ gap: '8px' }}>
+                                    <select
+                                        className="form-control"
+                                        style={{ width: '115px' }}
+                                        value={quickAction}
+                                        onChange={(e) => setQuickAction(e.target.value as 'block' | 'allow' | 'regex')}>
+                                        <option value="block">Block</option>
+                                        <option value="allow">Allow</option>
+                                        <option value="regex">Regex</option>
+                                    </select>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        style={{ flex: '1 1 200px' }}
+                                        placeholder={quickAction === 'regex' ? '/^ads\\..*/' : 'example.com'}
+                                        value={quickDomain}
+                                        onChange={(e) => setQuickDomain(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary"
+                                        onClick={() => {
+                                            handleQuickRule(quickAction, quickDomain);
+                                            setQuickDomain('');
+                                        }}>
+                                        Add Rule
+                                    </button>
+                                </div>
+                                <div className="d-flex flex-wrap" style={{ gap: '6px' }}>
+                                    {REGEX_PRESETS.map((preset) => (
+                                        <button key={preset.label} type="button" className="btn btn-xs btn-outline-info" onClick={() => handleQuickRule('regex', preset.pattern)}>
+                                            + {preset.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+            )}
 
-                {/* 4. Live DNS Tail (pihole -t) */}
-                <div className="col-lg-12">
-                    <div className="card">
-                        <div className="card-header d-flex justify-content-between align-items-center">
-                            <h3 className="card-title">Live DNS Tail (pihole -t)</h3>
-                            <div className="d-flex align-items-center" style={{ gap: '8px' }}>
-                                <button
-                                    type="button"
-                                    className={`btn btn-sm ${tailEnabled ? 'btn-success' : 'btn-outline-secondary'}`}
-                                    onClick={() => setTailEnabled((v) => !v)}>
-                                    {tailEnabled ? 'Live: ON' : 'Live: PAUSED'}
-                                </button>
-                                <button type="button" className="btn btn-sm btn-outline-primary" onClick={loadTailLogs}>
-                                    Refresh Now
+            {activeTab === 'shields' && (
+                <div className="card">
+                    <div className="card-header">
+                        <h3 className="card-title">Category Shields &amp; Focus Mode</h3>
+                    </div>
+                    <div className="card-body">
+                        <p className="text-muted">
+                            One-click network-wide category blocking (Social Media, Gaming, Smart TV Telemetry, Crypto Miners, AI Focus Mode).
+                        </p>
+                        <div className="row">
+                            {shields.map((sh) => (
+                                <div className="col-md-6 mb-3" key={sh.id}>
+                                    <div className="p-3 border rounded d-flex justify-content-between align-items-center" style={{ gap: '12px' }}>
+                                        <div>
+                                            <div className="d-flex align-items-center" style={{ gap: '8px' }}>
+                                                <strong>{sh.name}</strong>
+                                                <span className={`badge ${sh.enabled ? 'badge-danger' : 'badge-secondary'}`}>
+                                                    {sh.enabled ? 'BLOCKING' : 'OFF'}
+                                                </span>
+                                            </div>
+                                            <div className="text-muted mt-1" style={{ fontSize: '0.78rem' }}>
+                                                {sh.domains.join(', ')}
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={shieldLoading === sh.id}
+                                            className={`btn btn-sm ${sh.enabled ? 'btn-outline-success' : 'btn-danger'}`}
+                                            onClick={() => handleToggleShield(sh.id, !sh.enabled)}>
+                                            {sh.enabled ? 'Disable' : 'Enable Shield'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {activeTab === 'network' && (
+                <div className="row row-cards">
+                    <div className="col-lg-6">
+                        <div className="card">
+                            <div className="card-header d-flex justify-content-between align-items-center">
+                                <h3 className="card-title">Live Upstream DNS Speed Benchmark</h3>
+                                <button type="button" className="btn btn-sm btn-info" disabled={benchRunning} onClick={handleRunBenchmark}>
+                                    {benchRunning ? 'Benchmarking...' : 'Run Speed Test'}
                                 </button>
                             </div>
-                        </div>
-                        <div className="table-responsive">
-                            <table className="table card-table table-vcenter text-nowrap">
-                                <thead>
-                                    <tr>
-                                        <th>Time</th>
-                                        <th>Client</th>
-                                        <th>Type</th>
-                                        <th>Domain</th>
-                                        <th>Status</th>
-                                        <th>Quick Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {tailLogs.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={6} className="text-center text-muted">
-                                                No recent DNS queries yet.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        tailLogs.map((entry, idx) => {
-                                            const domain = entry.question?.name || '-';
-                                            const blocked = isBlockedReason(entry.reason);
-                                            return (
-                                                <tr key={`${entry.time}-${domain}-${idx}`}>
-                                                    <td>{new Date(entry.time).toLocaleTimeString()}</td>
-                                                    <td><code>{entry.client || '-'}</code></td>
-                                                    <td>{entry.question?.type || '-'}</td>
-                                                    <td><strong>{domain}</strong></td>
+                            <div className="card-body">
+                                <p className="text-muted">
+                                    Tests real UDP DNS query latency from this server to major global resolvers.
+                                </p>
+                                {benchResults.length === 0 ? (
+                                    <div className="text-muted">Click &quot;Run Speed Test&quot; to measure upstream resolver latency.</div>
+                                ) : (
+                                    <table className="table table-vcenter">
+                                        <thead>
+                                            <tr>
+                                                <th>Provider</th>
+                                                <th>IP</th>
+                                                <th>Latency</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {benchResults.map((item, idx) => (
+                                                <tr key={item.address}>
                                                     <td>
-                                                        <span
-                                                            className={`badge ${
-                                                                blocked
-                                                                    ? 'badge-danger'
-                                                                    : entry.cached
-                                                                      ? 'badge-info'
-                                                                      : 'badge-success'
-                                                            }`}>
-                                                            {entry.reason || (entry.cached ? 'Cached' : 'Allowed')}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        {domain !== '-' && (
-                                                            <div className="d-flex" style={{ gap: '4px' }}>
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-xs btn-outline-danger"
-                                                                    onClick={() => handleQuickRule('block', domain)}>
-                                                                    Block
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-xs btn-outline-success"
-                                                                    onClick={() => handleQuickRule('allow', domain)}>
-                                                                    Allow
-                                                                </button>
-                                                            </div>
+                                                        <strong>{item.name}</strong>
+                                                        {idx === 0 && item.status === 'ok' && (
+                                                            <span className="badge badge-success ml-2">FASTEST</span>
                                                         )}
                                                     </td>
+                                                    <td><code>{item.address}</code></td>
+                                                    <td>{item.status === 'ok' ? `${item.latency_ms} ms` : '-'}</td>
+                                                    <td>
+                                                        <span className={`badge ${item.status === 'ok' ? 'badge-info' : 'badge-danger'}`}>
+                                                            {item.status}
+                                                        </span>
+                                                    </td>
                                                 </tr>
-                                            );
-                                        })
-                                    )}
-                                </tbody>
-                            </table>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-lg-6">
+                        <div className="card">
+                            <div className="card-header">
+                                <h3 className="card-title">Pi-hole Local DNS &amp; CNAME Records</h3>
+                            </div>
+                            <div className="card-body">
+                                <p className="text-muted">
+                                    Map custom local hostnames to LAN IPs (<code>router.lan → 192.168.1.1</code>) or CNAME targets (<code>nas.home → server.local</code>).
+                                </p>
+                                <form onSubmit={handleAddLocalDNS}>
+                                    <div className="form-group">
+                                        <label>Local Domain</label>
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            placeholder="e.g. router.lan"
+                                            value={localDomain}
+                                            onChange={(e) => setLocalDomain(e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Target IP or CNAME Domain</label>
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            placeholder="e.g. 192.168.1.1 or server.local"
+                                            value={localTarget}
+                                            onChange={(e) => setLocalTarget(e.target.value)}
+                                        />
+                                    </div>
+                                    <button type="submit" className="btn btn-primary">
+                                        Add Local DNS Record
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            )}
+
+            {activeTab === 'cli' && (
+                <div className="row row-cards">
+                    <div className="col-lg-7">
+                        <div className="card">
+                            <div className="card-header">
+                                <h3 className="card-title">Pi-hole Interactive Web CLI</h3>
+                            </div>
+                            <div className="card-body">
+                                <pre
+                                    className="p-3 rounded"
+                                    style={{
+                                        backgroundColor: '#070b16',
+                                        color: '#7ee787',
+                                        minHeight: '260px',
+                                        maxHeight: '360px',
+                                        overflowY: 'auto',
+                                        fontSize: '0.82rem',
+                                        border: '1px solid rgba(34, 184, 207, 0.35)',
+                                    }}>
+                                    {cliHistory.join('\n')}
+                                </pre>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        const val = cliInput;
+                                        setCliInput('');
+                                        runCliCommand(val);
+                                    }}
+                                    className="d-flex mt-2"
+                                    style={{ gap: '8px' }}>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        placeholder="Type: pihole status | pihole -q doubleclick.net | pihole bench | help"
+                                        value={cliInput}
+                                        onChange={(e) => setCliInput(e.target.value)}
+                                    />
+                                    <button type="submit" className="btn btn-info">
+                                        Run
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-lg-5">
+                        <div className="card">
+                            <div className="card-header d-flex justify-content-between align-items-center">
+                                <h3 className="card-title">Debug Diagnostics (pihole -d)</h3>
+                                <button type="button" className="btn btn-sm btn-primary" onClick={handleFetchDebugReport}>
+                                    Generate Report
+                                </button>
+                            </div>
+                            <div className="card-body">
+                                {debugReport ? (
+                                    <pre
+                                        className="p-3 rounded"
+                                        style={{
+                                            backgroundColor: '#070b16',
+                                            color: '#d2e2ff',
+                                            fontSize: '0.78rem',
+                                            whiteSpace: 'pre-wrap',
+                                        }}>
+                                        {debugReport.report}
+                                    </pre>
+                                ) : (
+                                    <p className="text-muted">
+                                        Click &quot;Generate Report&quot; to run a full Pi-hole style system, DNS, and filter health check.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {activeTab === 'gravity' && (
+                <div className="row row-cards">
+                    <div className="col-lg-12">
+                        <div className="card">
+                            <div className="card-header">
+                                <h3 className="card-title">Gravity Hub — Popular Pi-hole &amp; AdGuard Blocklists</h3>
+                            </div>
+                            <div className="card-body">
+                                <div className="row">
+                                    {GRAVITY_PRESETS.map((preset) => (
+                                        <div className="col-md-6 mb-3" key={preset.url}>
+                                            <div className="p-3 border rounded d-flex justify-content-between align-items-center" style={{ gap: '12px' }}>
+                                                <div>
+                                                    <div style={{ fontWeight: 600 }}>{preset.name}</div>
+                                                    <div className="text-muted" style={{ fontSize: '0.82rem' }}>{preset.desc}</div>
+                                                </div>
+                                                <button type="button" className="btn btn-sm btn-outline-success" style={{ flexShrink: 0 }} onClick={() => handleAddPresetList(preset)}>
+                                                    + Add List
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-lg-12">
+                        <div className="card">
+                            <div className="card-header d-flex justify-content-between align-items-center">
+                                <h3 className="card-title">Live DNS Tail (pihole -t)</h3>
+                                <div className="d-flex align-items-center" style={{ gap: '8px' }}>
+                                    <button type="button" className={`btn btn-sm ${tailEnabled ? 'btn-success' : 'btn-outline-secondary'}`} onClick={() => setTailEnabled((v) => !v)}>
+                                        {tailEnabled ? 'Live: ON' : 'Live: PAUSED'}
+                                    </button>
+                                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={loadTailLogs}>
+                                        Refresh Now
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="table-responsive">
+                                <table className="table card-table table-vcenter text-nowrap">
+                                    <thead>
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Client</th>
+                                            <th>Type</th>
+                                            <th>Domain</th>
+                                            <th>Status</th>
+                                            <th>Quick Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {tailLogs.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={6} className="text-center text-muted">
+                                                    No recent DNS queries yet.
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            tailLogs.map((entry, idx) => {
+                                                const domain = entry.question?.name || '-';
+                                                const blocked = isBlockedReason(entry.reason);
+                                                return (
+                                                    <tr key={`${entry.time}-${domain}-${idx}`}>
+                                                        <td>{new Date(entry.time).toLocaleTimeString()}</td>
+                                                        <td><code>{entry.client || '-'}</code></td>
+                                                        <td>{entry.question?.type || '-'}</td>
+                                                        <td><strong>{domain}</strong></td>
+                                                        <td>
+                                                            <span className={`badge ${blocked ? 'badge-danger' : entry.cached ? 'badge-info' : 'badge-success'}`}>
+                                                                {entry.reason || (entry.cached ? 'Cached' : 'Allowed')}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            {domain !== '-' && (
+                                                                <div className="d-flex" style={{ gap: '4px' }}>
+                                                                    <button type="button" className="btn btn-xs btn-outline-danger" onClick={() => handleQuickRule('block', domain)}>
+                                                                        Block
+                                                                    </button>
+                                                                    <button type="button" className="btn btn-xs btn-outline-success" onClick={() => handleQuickRule('allow', domain)}>
+                                                                        Allow
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 };

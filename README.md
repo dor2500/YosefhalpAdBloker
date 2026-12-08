@@ -36,6 +36,21 @@
   <img src="docs/screenshots/pihole-tools.png" alt="YosefhalpAdBloker Pi-hole Tools" width="900" />
 </p>
 
+### Category Shields & Focus Mode (One-Click Network Blocking)
+<p align="center">
+  <img src="docs/screenshots/pihole-shields.png" alt="YosefhalpAdBloker Category Shields" width="900" />
+</p>
+
+### Live Upstream DNS Speed Benchmark & Local DNS Manager
+<p align="center">
+  <img src="docs/screenshots/pihole-benchmark.png" alt="YosefhalpAdBloker DNS Benchmark" width="900" />
+</p>
+
+### Pi-hole Interactive Web CLI & Debug Diagnostics (`pihole -d`)
+<p align="center">
+  <img src="docs/screenshots/pihole-cli.png" alt="YosefhalpAdBloker Web CLI and Debug" width="900" />
+</p>
+
 ---
 
 ## Linux Installation (Ubuntu / Debian / Raspberry Pi / Fedora / Arch)

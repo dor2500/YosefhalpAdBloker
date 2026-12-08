@@ -2,15 +2,19 @@ package home
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"runtime"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/AdguardTeam/AdGuardHome/internal/aghhttp"
 	"github.com/AdguardTeam/AdGuardHome/internal/filtering"
 	"github.com/AdguardTeam/AdGuardHome/internal/version"
+	"github.com/miekg/dns"
 )
 
 type piholeSystemInfoResp struct {
@@ -32,15 +36,15 @@ type piholeSystemInfoResp struct {
 }
 
 type teleporterBackup struct {
-	App              string                 `json:"app"`
-	Version          string                 `json:"version"`
-	ExportedAt       string                 `json:"exported_at"`
-	Filters          []filtering.FilterYAML `json:"filters"`
-	WhitelistFilters []filtering.FilterYAML `json:"whitelist_filters"`
-	UserRules        []string               `json:"user_rules"`
+	App              string                     `json:"app"`
+	Version          string                     `json:"version"`
+	ExportedAt       string                     `json:"exported_at"`
+	Filters          []filtering.FilterYAML     `json:"filters"`
+	WhitelistFilters []filtering.FilterYAML     `json:"whitelist_filters"`
+	UserRules        []string                   `json:"user_rules"`
 	Rewrites         []*filtering.LegacyRewrite `json:"rewrites"`
-	UpstreamDNS      []string               `json:"upstream_dns"`
-	BootstrapDNS     []string               `json:"bootstrap_dns"`
+	UpstreamDNS      []string                   `json:"upstream_dns"`
+	BootstrapDNS     []string                   `json:"bootstrap_dns"`
 }
 
 type quickRuleReq struct {
@@ -51,6 +55,63 @@ type quickRuleReq struct {
 type quickRuleResp struct {
 	Rule  string `json:"rule"`
 	Added bool   `json:"added"`
+}
+
+type dnsBenchmarkItem struct {
+	Name      string  `json:"name"`
+	Address   string  `json:"address"`
+	LatencyMs float64 `json:"latency_ms"`
+	Status    string  `json:"status"`
+}
+
+type localDNSReq struct {
+	RecordType string `json:"record_type"`
+	Domain     string `json:"domain"`
+	Target     string `json:"target"`
+}
+
+type shieldState struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Enabled bool     `json:"enabled"`
+	Domains []string `json:"domains"`
+}
+
+type shieldToggleReq struct {
+	ID      string `json:"id"`
+	Enabled bool   `json:"enabled"`
+}
+
+var shieldCatalog = []struct {
+	id      string
+	name    string
+	domains []string
+}{
+	{
+		id:      "social",
+		name:    "Social Media Shield",
+		domains: []string{"tiktok.com", "instagram.com", "facebook.com", "fbcdn.net", "x.com", "twitter.com", "snapchat.com"},
+	},
+	{
+		id:      "gaming",
+		name:    "Gaming & Streaming Shield",
+		domains: []string{"steampowered.com", "epicgames.com", "roblox.com", "twitch.tv", "discord.com"},
+	},
+	{
+		id:      "telemetry",
+		name:    "Smart TV & OS Telemetry Shield",
+		domains: []string{"samsungcloudsolution.com", "lgsmartad.com", "vizio.com", "vortex.data.microsoft.com", "telemetry.microsoft.com"},
+	},
+	{
+		id:      "crypto",
+		name:    "Crypto Miners & Native Ads Shield",
+		domains: []string{"coinhive.com", "cryptoloot.pro", "taboola.com", "outbrain.com", "criteo.com"},
+	},
+	{
+		id:      "ai",
+		name:    "AI & Chatbots Focus Shield",
+		domains: []string{"chatgpt.com", "openai.com", "claude.ai", "character.ai", "midjourney.com"},
+	},
 }
 
 func (web *webAPI) handlePiholeSystemInfo(w http.ResponseWriter, r *http.Request) {
@@ -203,5 +264,261 @@ func (web *webAPI) handlePiholeQuickRule(w http.ResponseWriter, r *http.Request)
 	aghhttp.WriteJSONResponseOK(ctx, l, w, r, quickRuleResp{
 		Rule:  rule,
 		Added: added,
+	})
+}
+
+func (web *webAPI) handlePiholeDNSBenchmark(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	targets := []struct {
+		name string
+		addr string
+	}{
+		{name: "Cloudflare", addr: "1.1.1.1:53"},
+		{name: "Google Public DNS", addr: "8.8.8.8:53"},
+		{name: "Quad9", addr: "9.9.9.9:53"},
+		{name: "AdGuard DNS", addr: "94.140.14.14:53"},
+		{name: "OpenDNS", addr: "208.67.222.222:53"},
+		{name: "Control D", addr: "76.76.2.0:53"},
+	}
+
+	results := make([]dnsBenchmarkItem, len(targets))
+	var wg sync.WaitGroup
+	for i, tgt := range targets {
+		wg.Add(1)
+		go func(idx int, name, addr string) {
+			defer wg.Done()
+
+			client := &dns.Client{Timeout: 2 * time.Second}
+			msg := new(dns.Msg)
+			msg.SetQuestion(dns.Fqdn("cloudflare.com"), dns.TypeA)
+
+			start := time.Now()
+			resp, rtt, err := client.Exchange(msg, addr)
+			elapsed := rtt
+			if elapsed == 0 {
+				elapsed = time.Since(start)
+			}
+
+			item := dnsBenchmarkItem{
+				Name:      name,
+				Address:   strings.TrimSuffix(addr, ":53"),
+				LatencyMs: math.Round(float64(elapsed.Microseconds())/1000.0*100) / 100,
+			}
+			if err != nil {
+				item.Status = "unreachable"
+				item.LatencyMs = 9999
+			} else if resp == nil || resp.Rcode != dns.RcodeSuccess {
+				item.Status = "error"
+			} else {
+				item.Status = "ok"
+			}
+
+			results[idx] = item
+		}(i, tgt.name, tgt.addr)
+	}
+	wg.Wait()
+
+	sort.Slice(results, func(i, j int) bool {
+		return results[i].LatencyMs < results[j].LatencyMs
+	})
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, results)
+}
+
+func (web *webAPI) handlePiholeDebugReport(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var mem runtime.MemStats
+	runtime.ReadMemStats(&mem)
+
+	protEnabled := false
+	if globalContext.dnsServer != nil {
+		protEnabled, _ = globalContext.dnsServer.UpdatedProtectionStatus(ctx)
+	}
+
+	var fConf filtering.Config
+	if globalContext.filters != nil {
+		globalContext.filters.WriteDiskConfig(&fConf)
+	}
+
+	enabledFilters := 0
+	for _, f := range fConf.Filters {
+		if f.Enabled {
+			enabledFilters++
+		}
+	}
+
+	config.RLock()
+	dnsPort := config.DNS.Port
+	httpPort := config.HTTPConfig.Address.Port()
+	upstreams := append([]string(nil), config.DNS.UpstreamDNS...)
+	config.RUnlock()
+
+	var sb strings.Builder
+	sb.WriteString("=== YosefhalpAdBloker Debug Report (pihole -d) ===\n")
+	sb.WriteString(fmt.Sprintf("Generated:       %s\n", time.Now().UTC().Format(time.RFC3339)))
+	sb.WriteString(fmt.Sprintf("Version:         %s (%s/%s, %s)\n", version.Version(), runtime.GOOS, runtime.GOARCH, runtime.Version()))
+	sb.WriteString(fmt.Sprintf("Uptime:          %s\n", time.Since(web.startTime).Round(time.Second)))
+	sb.WriteString(fmt.Sprintf("Protection:      %v\n", protEnabled))
+	sb.WriteString(fmt.Sprintf("DNS Port:        %d\n", dnsPort))
+	sb.WriteString(fmt.Sprintf("Web UI Port:     %d\n", httpPort))
+	sb.WriteString(fmt.Sprintf("Blocklists:      %d enabled / %d total\n", enabledFilters, len(fConf.Filters)))
+	sb.WriteString(fmt.Sprintf("Allowlists:      %d\n", len(fConf.WhitelistFilters)))
+	sb.WriteString(fmt.Sprintf("Custom Rules:    %d\n", len(fConf.UserRules)))
+	sb.WriteString(fmt.Sprintf("DNS Rewrites:    %d\n", len(fConf.Rewrites)))
+	sb.WriteString(fmt.Sprintf("Memory Alloc:    %.2f MB (Goroutines: %d)\n", float64(mem.Alloc)/(1024*1024), runtime.NumGoroutine()))
+	sb.WriteString(fmt.Sprintf("Upstreams:       %s\n", strings.Join(upstreams, ", ")))
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, struct {
+		Report            string `json:"report"`
+		ProtectionEnabled bool   `json:"protection_enabled"`
+		EnabledFilters    int    `json:"enabled_filters"`
+		TotalFilters      int    `json:"total_filters"`
+		UserRulesCount    int    `json:"user_rules_count"`
+		DNSPort           uint16 `json:"dns_port"`
+		HTTPPort          uint16 `json:"http_port"`
+	}{
+		Report:            sb.String(),
+		ProtectionEnabled: protEnabled,
+		EnabledFilters:    enabledFilters,
+		TotalFilters:      len(fConf.Filters),
+		UserRulesCount:    len(fConf.UserRules),
+		DNSPort:           dnsPort,
+		HTTPPort:          httpPort,
+	})
+}
+
+func (web *webAPI) handlePiholeLocalDNS(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var req localDNSReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "decoding request: %s", err)
+
+		return
+	}
+
+	domain := strings.TrimSpace(req.Domain)
+	target := strings.TrimSpace(req.Target)
+	if domain == "" || target == "" {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "domain and target are required")
+
+		return
+	}
+
+	if globalContext.filters == nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusServiceUnavailable, "filtering module unavailable")
+
+		return
+	}
+
+	rule := fmt.Sprintf("||%s^$dnsrewrite=%s", domain, target)
+	added := globalContext.filters.AddUserRule(ctx, rule)
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, quickRuleResp{
+		Rule:  rule,
+		Added: added,
+	})
+}
+
+func (web *webAPI) handlePiholeGetShields(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var fConf filtering.Config
+	if globalContext.filters != nil {
+		globalContext.filters.WriteDiskConfig(&fConf)
+	}
+
+	ruleSet := make(map[string]struct{}, len(fConf.UserRules))
+	for _, rule := range fConf.UserRules {
+		ruleSet[rule] = struct{}{}
+	}
+
+	states := make([]shieldState, 0, len(shieldCatalog))
+	for _, sh := range shieldCatalog {
+		enabled := len(sh.domains) > 0
+		for _, d := range sh.domains {
+			if _, ok := ruleSet["||"+d+"^"]; !ok {
+				enabled = false
+				break
+			}
+		}
+
+		states = append(states, shieldState{
+			ID:      sh.id,
+			Name:    sh.name,
+			Enabled: enabled,
+			Domains: sh.domains,
+		})
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, states)
+}
+
+func (web *webAPI) handlePiholeToggleShield(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var req shieldToggleReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "decoding request: %s", err)
+
+		return
+	}
+
+	if globalContext.filters == nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusServiceUnavailable, "filtering module unavailable")
+
+		return
+	}
+
+	var domains []string
+	for _, sh := range shieldCatalog {
+		if sh.id == req.ID {
+			domains = sh.domains
+			break
+		}
+	}
+	if len(domains) == 0 {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "unknown shield id %q", req.ID)
+
+		return
+	}
+
+	var fConf filtering.Config
+	globalContext.filters.WriteDiskConfig(&fConf)
+
+	targetRules := make(map[string]struct{}, len(domains))
+	for _, d := range domains {
+		targetRules["||"+d+"^"] = struct{}{}
+	}
+
+	updated := make([]string, 0, len(fConf.UserRules)+len(domains))
+	for _, rule := range fConf.UserRules {
+		if _, isTarget := targetRules[rule]; !isTarget {
+			updated = append(updated, rule)
+		}
+	}
+	if req.Enabled {
+		for _, d := range domains {
+			updated = append(updated, "||"+d+"^")
+		}
+	}
+
+	globalContext.filters.SetUserRules(ctx, updated)
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, struct {
+		ID      string `json:"id"`
+		Enabled bool   `json:"enabled"`
+	}{
+		ID:      req.ID,
+		Enabled: req.Enabled,
 	})
 }
