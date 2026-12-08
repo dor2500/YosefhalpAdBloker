@@ -37,7 +37,7 @@ const MENU_ITEMS = [
     {
         route: MENU_URLS.piholeTools,
         icon: 'filters',
-        text: 'Pi-hole Tools',
+        text: 'pihole_tools',
         order: 5,
     },
 ];

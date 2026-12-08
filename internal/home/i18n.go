@@ -19,6 +19,7 @@ var allowedLanguages = container.NewMapSet(
 	"fa",
 	"fi",
 	"fr",
+	"he",
 	"hr",
 	"hu",
 	"id",

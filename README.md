@@ -16,6 +16,7 @@
 **YosefhalpAdBloker** combines the core DNS engine and web dashboard of **AdGuard Home** with a dedicated **Pi-hole Tools** suite and custom **Yosefhalp** branding across the entire UI:
 
 - **YosefhalpAdBloker Custom Branding**: Custom emblem, favicon, login screen, dashboard hero banner, and footer badge.
+- **Full Hebrew (`עברית` + RTL) & Multilingual Support**: Built-in Hebrew translation (`he`) with automatic RTL layout alongside 35+ languages.
 - **Domain Inspector (`pihole -q`)**: Test any domain (`A`, `AAAA`, `CNAME`, `TXT`) against active blocklists, allowlists, and custom rules without sending a live DNS query — plus one-click **Block** / **Allow**.
 - **Teleporter (Backup & Restore)**: Export and restore custom rules, blocklists, allowlists, DNS rewrites, and upstream DNS settings in a portable JSON bundle (`yosefhalp-teleporter-backup.json`).
 - **Gravity Hub**: One-click installation of popular Pi-hole & AdGuard blocklists (*StevenBlack Unified Hosts*, *HaGeZi Multi PRO*, *OISD Big*, *Firebog / AdGuard DNS*).
@@ -26,14 +27,25 @@
 
 ## UI/UX Screenshots
 
-### YosefhalpAdBloker Cyber-Shield Dashboard
+### YosefhalpAdBloker Cyber-Shield Dashboard (English & Hebrew RTL)
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="YosefhalpAdBloker Dashboard" width="900" />
+  <img src="docs/screenshots/dashboard.png" alt="YosefhalpAdBloker Dashboard (English)" width="900" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/dashboard-he.png" alt="YosefhalpAdBloker Dashboard (Hebrew RTL)" width="900" />
 </p>
 
-### Pi-hole Power Suite (`pihole -q`, Teleporter, Gravity Hub, Live Tail `pihole -t`)
+### Login Screen
+<p align="center">
+  <img src="docs/screenshots/login.png" alt="YosefhalpAdBloker Login" width="900" />
+</p>
+
+### Pi-hole Power Suite (English & Hebrew RTL)
 <p align="center">
   <img src="docs/screenshots/pihole-tools.png" alt="YosefhalpAdBloker Pi-hole Tools" width="900" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/pihole-tools-he.png" alt="YosefhalpAdBloker Pi-hole Tools (Hebrew RTL)" width="900" />
 </p>
 
 ### Category Shields & Focus Mode (One-Click Network Blocking)
@@ -49,6 +61,20 @@
 ### Pi-hole Interactive Web CLI & Debug Diagnostics (`pihole -d`)
 <p align="center">
   <img src="docs/screenshots/pihole-cli.png" alt="YosefhalpAdBloker Web CLI and Debug" width="900" />
+</p>
+
+### DNS Blocklists, Query Log, DNS Settings & Setup Guide
+<p align="center">
+  <img src="docs/screenshots/filters.png" alt="YosefhalpAdBloker DNS Blocklists" width="900" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/query-log.png" alt="YosefhalpAdBloker Query Log" width="900" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/settings-dns.png" alt="YosefhalpAdBloker DNS Settings" width="900" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/setup-guide.png" alt="YosefhalpAdBloker Setup Guide" width="900" />
 </p>
 
 ---

@@ -758,5 +758,6 @@
   "version_request_error": "Update check failed. Please check your Internet connection.",
   "wednesday": "Wednesday",
   "wednesday_short": "Wed",
-  "whois": "WHOIS"
+  "whois": "WHOIS",
+  "pihole_tools": "Pi-hole Tools"
 }

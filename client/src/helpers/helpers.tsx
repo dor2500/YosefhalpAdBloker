@@ -760,6 +760,8 @@ export const formatElapsedMs = (elapsedMs: string, t: (key: string) => string) =
  */
 export const setHtmlLangAttr = (language: any) => {
     window.document.documentElement.lang = language;
+    window.document.documentElement.dir =
+        language === 'he' || language === 'ar' || language === 'fa' ? 'rtl' : 'ltr';
 };
 
 /**

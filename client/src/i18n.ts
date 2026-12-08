@@ -17,6 +17,7 @@ import es from './__locales/es.json';
 import fa from './__locales/fa.json';
 import fi from './__locales/fi.json';
 import fr from './__locales/fr.json';
+import he from './__locales/he.json';
 import hr from './__locales/hr.json';
 import hu from './__locales/hu.json';
 import id from './__locales/id.json';
@@ -55,6 +56,7 @@ import esServices from './__locales-services/es.json';
 import faServices from './__locales-services/fa.json';
 import fiServices from './__locales-services/fi.json';
 import frServices from './__locales-services/fr.json';
+import heServices from './__locales-services/he.json';
 import hrServices from './__locales-services/hr.json';
 import huServices from './__locales-services/hu.json';
 import idServices from './__locales-services/id.json';
@@ -148,6 +150,10 @@ const resources = {
     fr: {
         translation: fr,
         services: convertServicesFormat(frServices)
+    },
+    he: {
+        translation: he,
+        services: convertServicesFormat(heServices)
     },
     hr: {
         translation: hr,

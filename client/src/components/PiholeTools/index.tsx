@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import PageTitle from '../ui/PageTitle';
 
 interface SystemInfo {
@@ -105,6 +106,8 @@ const formatUptime = (secs: number) => {
 };
 
 const PiholeTools = () => {
+    const { i18n } = useTranslation();
+    const isHe = i18n.language === 'he';
     const location = useLocation();
     const getTabFromSearch = (search: string): ActiveTab => {
         const t = new URLSearchParams(search).get('tab');
@@ -499,7 +502,13 @@ const PiholeTools = () => {
 
     return (
         <>
-            <PageTitle title="YosefhalpAdBloker — Pi-hole & Cyber Ops Suite" />
+            <PageTitle
+                title={
+                    isHe
+                        ? 'YosefhalpAdBloker — חבילת Pi-hole וכלי סייבר'
+                        : 'YosefhalpAdBloker — Pi-hole & Cyber Ops Suite'
+                }
+            />
 
             {bannerMsg && (
                 <div className={`alert alert-${bannerMsg.type} alert-dismissible`} role="alert">
@@ -535,25 +544,27 @@ const PiholeTools = () => {
                             />
                             <div>
                                 <h3 className="m-0" style={{ color: '#fff', fontWeight: 800 }}>
-                                    YosefhalpAdBloker Power Suite
+                                    {isHe ? 'חבילת הכוח של YosefhalpAdBloker' : 'YosefhalpAdBloker Power Suite'}
                                 </h3>
                                 <div className="mt-1" style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.88rem' }}>
                                     {sysInfo
-                                        ? `v${sysInfo.version} • ${sysInfo.os}/${sysInfo.arch} • ${sysInfo.go_version} • Uptime: ${formatUptime(sysInfo.uptime_seconds)}`
-                                        : 'Loading system telemetry...'}
+                                        ? `v${sysInfo.version} • ${sysInfo.os}/${sysInfo.arch} • ${sysInfo.go_version} • ${isHe ? 'זמן פעולה' : 'Uptime'}: ${formatUptime(sysInfo.uptime_seconds)}`
+                                        : isHe
+                                          ? 'טוען נתוני מערכת...'
+                                          : 'Loading system telemetry...'}
                                 </div>
                             </div>
                         </div>
 
                         <div className="d-flex flex-wrap" style={{ gap: '8px' }}>
                             <button type="button" className="btn btn-sm btn-info" onClick={handleFlushCache}>
-                                Flush DNS Cache
+                                {isHe ? 'נקה מטמון DNS' : 'Flush DNS Cache'}
                             </button>
                             <button type="button" className="btn btn-sm btn-warning" onClick={handleFlushLogs}>
-                                Flush Logs (pihole -f)
+                                {isHe ? 'נקה יומן (pihole -f)' : 'Flush Logs (pihole -f)'}
                             </button>
                             <button type="button" className="btn btn-sm btn-success" onClick={handleRefreshGravity}>
-                                Update Gravity
+                                {isHe ? 'עדכן רשימות Gravity' : 'Update Gravity'}
                             </button>
                         </div>
                     </div>
@@ -563,25 +574,25 @@ const PiholeTools = () => {
                             <div className="col-6 col-md-3 mb-2">
                                 <div className="p-2 rounded" style={{ background: 'rgba(255,255,255,0.08)' }}>
                                     <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{sysInfo.filters_count}</div>
-                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>Active Blocklists</div>
+                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>{isHe ? 'רשימות חסימה פעילות' : 'Active Blocklists'}</div>
                                 </div>
                             </div>
                             <div className="col-6 col-md-3 mb-2">
                                 <div className="p-2 rounded" style={{ background: 'rgba(255,255,255,0.08)' }}>
                                     <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{sysInfo.user_rules_count}</div>
-                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>Custom / Shield Rules</div>
+                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>{isHe ? 'חוקים מותאמים ומגינים' : 'Custom / Shield Rules'}</div>
                                 </div>
                             </div>
                             <div className="col-6 col-md-3 mb-2">
                                 <div className="p-2 rounded" style={{ background: 'rgba(255,255,255,0.08)' }}>
                                     <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{sysInfo.mem_alloc_mb} MB</div>
-                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>Memory ({sysInfo.num_cpu} CPUs)</div>
+                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>{isHe ? `זיכרון (${sysInfo.num_cpu} ליבות)` : `Memory (${sysInfo.num_cpu} CPUs)`}</div>
                                 </div>
                             </div>
                             <div className="col-6 col-md-3 mb-2">
                                 <div className="p-2 rounded" style={{ background: 'rgba(255,255,255,0.08)' }}>
                                     <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{sysInfo.num_goroutine}</div>
-                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>Active Goroutines</div>
+                                    <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>{isHe ? 'תהליכונים פעילים' : 'Active Goroutines'}</div>
                                 </div>
                             </div>
                         </div>
@@ -589,11 +600,11 @@ const PiholeTools = () => {
 
                     {/* Sub-navigation Tabs */}
                     <div className="d-flex flex-wrap mt-3 pt-3" style={{ gap: '8px', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
-                        {tabBtn('inspector', 'Inspector & Teleporter')}
-                        {tabBtn('shields', 'Category Shields (Focus)')}
-                        {tabBtn('network', 'DNS Benchmark & Local DNS')}
-                        {tabBtn('cli', 'Pi-hole Web CLI & Debug')}
-                        {tabBtn('gravity', 'Gravity Hub & Live Tail')}
+                        {tabBtn('inspector', isHe ? 'בודק דומיינים ו-Teleporter' : 'Inspector & Teleporter')}
+                        {tabBtn('shields', isHe ? 'מגיני קטגוריות (פוקוס)' : 'Category Shields (Focus)')}
+                        {tabBtn('network', isHe ? 'בדיקת מהירות DNS ו-Local DNS' : 'DNS Benchmark & Local DNS')}
+                        {tabBtn('cli', isHe ? 'טרמינל Pi-hole ודיאגנוסטיקה' : 'Pi-hole Web CLI & Debug')}
+                        {tabBtn('gravity', isHe ? 'מאגר Gravity ויומן חי' : 'Gravity Hub & Live Tail')}
                     </div>
                 </div>
             </div>

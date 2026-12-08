@@ -44,7 +44,8 @@ const Dashboard = ({
     stats,
     access,
 }: DashboardProps) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const isHe = i18n.language === 'he';
 
     const getAllStats = () => {
         getAccessList();
@@ -235,7 +236,13 @@ const Dashboard = ({
                                                     color: '#fff',
                                                     fontSize: '0.72rem',
                                                 }}>
-                                                {protectionEnabled ? 'DNS SHIELD ACTIVE' : 'SHIELD PAUSED'}
+                                                {isHe
+                                                    ? protectionEnabled
+                                                        ? 'הגנת DNS פעילה'
+                                                        : 'הגנה מושהית'
+                                                    : protectionEnabled
+                                                      ? 'DNS SHIELD ACTIVE'
+                                                      : 'SHIELD PAUSED'}
                                             </span>
                                             <span
                                                 className="badge"
@@ -245,11 +252,13 @@ const Dashboard = ({
                                                     color: '#e5dbff',
                                                     fontSize: '0.72rem',
                                                 }}>
-                                                AdGuard + Pi-hole Edition
+                                                {isHe ? 'מהדורת AdGuard + Pi-hole' : 'AdGuard + Pi-hole Edition'}
                                             </span>
                                         </div>
                                         <p className="m-0 mt-1" style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.9rem' }}>
-                                            Network-wide DNS AdBlocking, Category Shields, Live DNS Speed Benchmark, Web CLI (pihole), Teleporter &amp; Gravity Hub.
+                                            {isHe
+                                                ? 'חסימת פרסומות רשתית ב-DNS, מגיני קטגוריות, בדיקת מהירות DNS חיה, Web CLI, גיבוי Teleporter ו-Gravity.'
+                                                : 'Network-wide DNS AdBlocking, Category Shields, Live DNS Speed Benchmark, Web CLI (pihole), Teleporter & Gravity Hub.'}
                                         </p>
                                     </div>
                                 </div>
@@ -264,25 +273,25 @@ const Dashboard = ({
                                             fontWeight: 600,
                                             whiteSpace: 'nowrap',
                                         }}>
-                                        Pi-hole Suite
+                                        {isHe ? 'חבילת Pi-hole' : 'Pi-hole Suite'}
                                     </RouterLink>
                                     <RouterLink
                                         to="/pihole-tools?tab=shields"
                                         className="btn btn-sm btn-outline-info"
                                         style={{ whiteSpace: 'nowrap' }}>
-                                        Category Shields
+                                        {isHe ? 'מגיני קטגוריות' : 'Category Shields'}
                                     </RouterLink>
                                     <RouterLink
                                         to="/pihole-tools?tab=network"
                                         className="btn btn-sm btn-outline-light"
                                         style={{ whiteSpace: 'nowrap' }}>
-                                        DNS Benchmark
+                                        {isHe ? 'בדיקת מהירות DNS' : 'DNS Benchmark'}
                                     </RouterLink>
                                     <RouterLink
                                         to="/pihole-tools?tab=cli"
                                         className="btn btn-sm btn-outline-light"
                                         style={{ whiteSpace: 'nowrap' }}>
-                                        Web CLI
+                                        {isHe ? 'טרמינל Web CLI' : 'Web CLI'}
                                     </RouterLink>
                                 </div>
                             </div>
