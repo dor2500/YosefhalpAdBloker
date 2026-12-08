@@ -249,7 +249,7 @@ const Dashboard = ({
                                             </span>
                                         </div>
                                         <p className="m-0 mt-1" style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.9rem' }}>
-                                            Network-wide DNS AdBlocking, Teleporter Backup, Domain Inspector (`pihole -q`), Live Tail &amp; Gravity Presets.
+                                            Network-wide DNS AdBlocking, Teleporter Backup, Domain Inspector (pihole -q), Live Tail &amp; Gravity Presets.
                                         </p>
                                     </div>
                                 </div>

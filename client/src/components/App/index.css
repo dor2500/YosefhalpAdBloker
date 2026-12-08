@@ -1,40 +1,40 @@
 :root {
-    --black: #131313;
-    --bgcolor: #f5f7fb;
-    --mcolor: #495057;
-    --scolor: rgba(74, 74, 74, 0.7);
-    --border-color: rgba(0, 40, 100, 0.12);
-    --header-bgcolor: #fff;
-    --card-bgcolor: #fff;
-    --card-border-color: rgba(0, 40, 100, 0.12);
-    --ctrl-bgcolor: #fff;
-    --ctrl-select-bgcolor: rgba(69, 79, 94, 0.12);
-    --ctrl-dropdown-color: #212529;
-    --ctrl-dropdown-bgcolor-focus: #f8f9fa;
-    --ctrl-dropdown-color-focus: #16181b;
-    --btn-success-bgcolor: #5eba00;
-    --form-disabled-bgcolor: #f8f9fa;
-    --form-disabled-color: #495057;
-    --rt-nodata-bgcolor: rgba(255, 255, 255, 0.8);
-    --rt-nodata-color: rgba(0, 0, 0, 0.5);
-    --modal-overlay-bgcolor: rgba(255, 255, 255, 0.75);
-    --logs__table-bgcolor: #fff;
-    --logs__row--blue-bgcolor: #e5effd;
-    --logs__row--white-bgcolor: #fff;
-    --detailed-info-color: #888888;
-    --yellow-pale: rgba(247, 181, 0, 0.1);
-    --green79: #67b279;
-    --gray-a5: #a5a5a5;
-    --gray-d8: #d8d8d8;
-    --gray-f3: #f3f3f3;
-    --loading-bg: rgba(255, 255, 255, 0.48);
+    --black: #ffffff;
+    --bgcolor: #0b1020;
+    --mcolor: #e8eefc;
+    --scolor: #9aa8cc;
+    --border-color: rgba(92, 124, 250, 0.22);
+    --header-bgcolor: #111830;
+    --card-bgcolor: #141c36;
+    --card-border-color: rgba(92, 124, 250, 0.28);
+    --ctrl-bgcolor: #182242;
+    --ctrl-select-bgcolor: rgba(92, 124, 250, 0.2);
+    --ctrl-dropdown-color: #e8eefc;
+    --ctrl-dropdown-bgcolor-focus: #1f2b52;
+    --ctrl-dropdown-color-focus: #ffffff;
+    --btn-success-bgcolor: #22b8cf;
+    --form-disabled-bgcolor: #1a2340;
+    --form-disabled-color: #9aa8cc;
+    --rt-nodata-bgcolor: rgba(20, 28, 54, 0.9);
+    --rt-nodata-color: #9aa8cc;
+    --modal-overlay-bgcolor: rgba(7, 11, 24, 0.82);
+    --logs__table-bgcolor: #141c36;
+    --logs__row--blue-bgcolor: #1b284d;
+    --logs__row--white-bgcolor: #141c36;
+    --detailed-info-color: #cbd5f0;
+    --yellow-pale: rgba(247, 181, 0, 0.14);
+    --green79: #22b8cf;
+    --gray-a5: #9aa8cc;
+    --gray-d8: #2c385e;
+    --gray-f3: #1b2544;
+    --loading-bg: rgba(11, 16, 32, 0.65);
     --font-family-monospace: Monaco, Menlo, 'Ubuntu Mono', Consolas, source-code-pro, monospace;
     --font-size-disable-autozoom: 1rem;
-    --alert-message-color: #24426c;
-    --alert-message-border: #cbdbf2;
-    --alert-message-bg: #dae5f5;
-    --checkbox-bg: #e2e2e2;
-    --radio-bg: #ffffff;
+    --alert-message-color: #e8eefc;
+    --alert-message-border: rgba(34, 184, 207, 0.4);
+    --alert-message-bg: #182446;
+    --checkbox-bg: #2c385e;
+    --radio-bg: #1c2647;
 }
 
 [data-theme='dark'] {
@@ -71,10 +71,73 @@
     --radio-bg: #a4a4a4;
 }
 
+html {
+    background: #0b1020 !important;
+    background-color: #0b1020 !important;
+}
+
 body {
     margin: 0;
     padding: 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(circle at top right, #182347 0%, #0b1020 55%, #070a14 100%) fixed !important;
+    color: var(--mcolor);
+}
+
+/* YosefhalpAdBloker Cyber-Shield UI Enhancements */
+.header {
+    background: linear-gradient(90deg, #0f162d 0%, #161e3d 55%, #1d183b 100%) !important;
+    border-bottom: 1px solid rgba(34, 184, 207, 0.35) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.page,
+.page-main,
+.content,
+.footer {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
+.card {
+    border-radius: 12px !important;
+    background-color: var(--card-bgcolor) !important;
+    border: 1px solid var(--card-border-color) !important;
+    box-shadow: 0 8px 24px rgba(4, 8, 20, 0.4) !important;
+    color: var(--mcolor) !important;
+}
+
+.card-header {
+    border-bottom: 1px solid rgba(92, 124, 250, 0.18) !important;
+}
+
+.card-title, .page-title, h1, h2, h3, h4, h5 {
+    color: #f1f5ff;
+}
+
+.form-control {
+    background-color: #10172e !important;
+    border-color: rgba(92, 124, 250, 0.35) !important;
+    color: #f1f5ff !important;
+}
+
+.form-control:focus {
+    border-color: #22b8cf !important;
+    box-shadow: 0 0 0 2px rgba(34, 184, 207, 0.25) !important;
+}
+
+.table, .table th, .table td {
+    color: #dce4fa !important;
+    border-color: rgba(92, 124, 250, 0.15) !important;
+}
+
+.nav-tabs .nav-link {
+    color: #b7c4e8 !important;
+}
+
+.nav-tabs .nav-link.active {
+    color: #22b8cf !important;
+    border-color: #22b8cf !important;
 }
 
 /* Disable Auto Zoom in Input - Safari on iPhone https://stackoverflow.com/a/6394497 */

@@ -47,7 +47,10 @@
     max-width: 140px;
 }
 
-/* YosefhalpAdBloker logo uses full-color emblem */
+body {
+    background: radial-gradient(circle at 50% 20%, #1d284f 0%, #0b1020 65%, #070a14 100%);
+    color: #e8eefc;
+}
 [data-theme='dark'] .setup__logo {
     filter: none;
 }

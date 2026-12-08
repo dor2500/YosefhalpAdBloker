@@ -24,6 +24,20 @@
 
 ---
 
+## UI/UX Screenshots
+
+### YosefhalpAdBloker Cyber-Shield Dashboard
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="YosefhalpAdBloker Dashboard" width="900" />
+</p>
+
+### Pi-hole Power Suite (`pihole -q`, Teleporter, Gravity Hub, Live Tail `pihole -t`)
+<p align="center">
+  <img src="docs/screenshots/pihole-tools.png" alt="YosefhalpAdBloker Pi-hole Tools" width="900" />
+</p>
+
+---
+
 ## Linux Installation (Ubuntu / Debian / Raspberry Pi / Fedora / Arch)
 
 ### One-Line Installer (Recommended)
