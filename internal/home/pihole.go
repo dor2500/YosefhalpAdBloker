@@ -1,10 +1,14 @@
 package home
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
+	"net"
 	"net/http"
+	"os/exec"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -520,5 +524,293 @@ func (web *webAPI) handlePiholeToggleShield(w http.ResponseWriter, r *http.Reque
 	}{
 		ID:      req.ID,
 		Enabled: req.Enabled,
+	})
+}
+
+type homeDevice struct {
+	IP   string `json:"ip"`
+	MAC  string `json:"mac"`
+	Type string `json:"type"`
+}
+
+type wolReq struct {
+	MAC string `json:"mac"`
+}
+
+type portCheckReq struct {
+	Host string `json:"host"`
+	Port string `json:"port"`
+}
+
+type portCheckResp struct {
+	Host      string  `json:"host"`
+	Port      string  `json:"port"`
+	Online    bool    `json:"online"`
+	LatencyMs float64 `json:"latency_ms"`
+	Error     string  `json:"error,omitempty"`
+}
+
+type bedtimeStateResp struct {
+	Active       bool  `json:"active"`
+	UntilUnix    int64 `json:"until_unix"`
+	RemainingSec int64 `json:"remaining_sec"`
+}
+
+type bedtimeSetReq struct {
+	Enable  bool `json:"enable"`
+	Minutes int  `json:"minutes"`
+}
+
+var (
+	bedtimeMu    sync.Mutex
+	bedtimeUntil time.Time
+	bedtimeTimer *time.Timer
+	bedtimeDomains = []string{
+		"youtube.com",
+		"googlevideo.com",
+		"tiktok.com",
+		"instagram.com",
+		"facebook.com",
+		"roblox.com",
+		"twitch.tv",
+		"netflix.com",
+		"steampowered.com",
+		"discord.com",
+	}
+)
+
+var (
+	ipRegex  = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}\b`)
+	macRegex = regexp.MustCompile(`(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b`)
+)
+
+func (web *webAPI) handlePiholeHomeDevices(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	out, err := exec.CommandContext(ctx, "arp", "-a").Output()
+	devices := make([]homeDevice, 0)
+	if err == nil {
+		seen := make(map[string]struct{})
+		for _, line := range strings.Split(string(out), "\n") {
+			ip := ipRegex.FindString(line)
+			mac := macRegex.FindString(line)
+			if ip == "" || mac == "" {
+				continue
+			}
+			macNorm := strings.ToLower(strings.ReplaceAll(mac, "-", ":"))
+			if macNorm == "ff:ff:ff:ff:ff:ff" || strings.HasPrefix(macNorm, "01:00:5e") {
+				continue
+			}
+			key := ip + "|" + macNorm
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+			devType := "LAN Device"
+			if strings.Contains(strings.ToLower(line), "static") {
+				devType = "Static"
+			} else if strings.Contains(strings.ToLower(line), "dynamic") {
+				devType = "Dynamic"
+			}
+			devices = append(devices, homeDevice{
+				IP:   ip,
+				MAC:  macNorm,
+				Type: devType,
+			})
+		}
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, devices)
+}
+
+func (web *webAPI) handlePiholeWOL(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var req wolReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "decoding request: %s", err)
+
+		return
+	}
+
+	macStr := strings.TrimSpace(req.MAC)
+	hwAddr, err := net.ParseMAC(macStr)
+	if err != nil || len(hwAddr) != 6 {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "invalid MAC address %q", macStr)
+
+		return
+	}
+
+	var packet [102]byte
+	for i := 0; i < 6; i++ {
+		packet[i] = 0xFF
+	}
+	for i := 0; i < 16; i++ {
+		copy(packet[6+i*6:], hwAddr)
+	}
+
+	conn, err := net.DialUDP("udp4", nil, &net.UDPAddr{
+		IP:   net.IPv4bcast,
+		Port: 9,
+	})
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusInternalServerError, "opening udp broadcast: %s", err)
+
+		return
+	}
+	defer conn.Close()
+
+	_, err = conn.Write(packet[:])
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusInternalServerError, "sending magic packet: %s", err)
+
+		return
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, struct {
+		Status string `json:"status"`
+		MAC    string `json:"mac"`
+	}{
+		Status: "sent",
+		MAC:    hwAddr.String(),
+	})
+}
+
+func (web *webAPI) handlePiholePortCheck(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var req portCheckReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "decoding request: %s", err)
+
+		return
+	}
+
+	host := strings.TrimSpace(req.Host)
+	port := strings.TrimSpace(req.Port)
+	if host == "" || port == "" {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "host and port are required")
+
+		return
+	}
+
+	addr := net.JoinHostPort(host, port)
+	start := time.Now()
+	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	elapsed := math.Round(float64(time.Since(start).Microseconds())/1000.0*100) / 100
+
+	resp := portCheckResp{
+		Host:      host,
+		Port:      port,
+		Online:    err == nil,
+		LatencyMs: elapsed,
+	}
+	if conn != nil {
+		_ = conn.Close()
+	}
+	if err != nil {
+		resp.Error = err.Error()
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, resp)
+}
+
+func applyBedtimeRules(enable bool) {
+	if globalContext.filters == nil {
+		return
+	}
+	var fConf filtering.Config
+	globalContext.filters.WriteDiskConfig(&fConf)
+
+	targetSet := make(map[string]struct{}, len(bedtimeDomains))
+	for _, d := range bedtimeDomains {
+		targetSet["||"+d+"^"] = struct{}{}
+	}
+
+	updated := make([]string, 0, len(fConf.UserRules)+len(bedtimeDomains))
+	for _, rule := range fConf.UserRules {
+		if _, isTarget := targetSet[rule]; !isTarget {
+			updated = append(updated, rule)
+		}
+	}
+	if enable {
+		for _, d := range bedtimeDomains {
+			updated = append(updated, "||"+d+"^")
+		}
+	}
+
+	globalContext.filters.SetUserRules(context.Background(), updated)
+}
+
+func (web *webAPI) handlePiholeGetBedtime(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	bedtimeMu.Lock()
+	active := !bedtimeUntil.IsZero() && time.Now().Before(bedtimeUntil)
+	var untilUnix, rem int64
+	if active {
+		untilUnix = bedtimeUntil.Unix()
+		rem = int64(time.Until(bedtimeUntil).Seconds())
+	}
+	bedtimeMu.Unlock()
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, bedtimeStateResp{
+		Active:       active,
+		UntilUnix:    untilUnix,
+		RemainingSec: rem,
+	})
+}
+
+func (web *webAPI) handlePiholeSetBedtime(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	l := web.logger
+
+	var req bedtimeSetReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "decoding request: %s", err)
+
+		return
+	}
+
+	bedtimeMu.Lock()
+	if bedtimeTimer != nil {
+		bedtimeTimer.Stop()
+		bedtimeTimer = nil
+	}
+
+	if !req.Enable || req.Minutes <= 0 {
+		bedtimeUntil = time.Time{}
+		bedtimeMu.Unlock()
+		applyBedtimeRules(false)
+
+		aghhttp.WriteJSONResponseOK(ctx, l, w, r, bedtimeStateResp{Active: false})
+		return
+	}
+
+	dur := time.Duration(req.Minutes) * time.Minute
+	bedtimeUntil = time.Now().Add(dur)
+	untilUnix := bedtimeUntil.Unix()
+	bedtimeTimer = time.AfterFunc(dur, func() {
+		bedtimeMu.Lock()
+		bedtimeUntil = time.Time{}
+		bedtimeTimer = nil
+		bedtimeMu.Unlock()
+		applyBedtimeRules(false)
+	})
+	bedtimeMu.Unlock()
+
+	applyBedtimeRules(true)
+
+	aghhttp.WriteJSONResponseOK(ctx, l, w, r, bedtimeStateResp{
+		Active:       true,
+		UntilUnix:    untilUnix,
+		RemainingSec: int64(dur.Seconds()),
 	})
 }

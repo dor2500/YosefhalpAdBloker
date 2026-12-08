@@ -293,6 +293,12 @@ const Dashboard = ({
                                         style={{ whiteSpace: 'nowrap' }}>
                                         {isHe ? 'טרמינל Web CLI' : 'Web CLI'}
                                     </RouterLink>
+                                    <RouterLink
+                                        to="/pihole-tools?tab=home"
+                                        className="btn btn-sm btn-outline-warning"
+                                        style={{ whiteSpace: 'nowrap' }}>
+                                        {isHe ? 'ניהול הבית' : 'Home Control'}
+                                    </RouterLink>
                                 </div>
                             </div>
                         </div>

@@ -202,6 +202,11 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodPost, "/control/pihole/local_dns", web.handlePiholeLocalDNS)
 	web.httpReg.Register(http.MethodGet, "/control/pihole/shields", web.handlePiholeGetShields)
 	web.httpReg.Register(http.MethodPost, "/control/pihole/shields/toggle", web.handlePiholeToggleShield)
+	web.httpReg.Register(http.MethodGet, "/control/pihole/home_devices", web.handlePiholeHomeDevices)
+	web.httpReg.Register(http.MethodPost, "/control/pihole/wol", web.handlePiholeWOL)
+	web.httpReg.Register(http.MethodPost, "/control/pihole/port_check", web.handlePiholePortCheck)
+	web.httpReg.Register(http.MethodGet, "/control/pihole/bedtime", web.handlePiholeGetBedtime)
+	web.httpReg.Register(http.MethodPost, "/control/pihole/bedtime/set", web.handlePiholeSetBedtime)
 
 	mobileConfHandler := newMobileConfigHandler(&mobileConfigHandlerConfig{
 		logger: web.baseLogger,

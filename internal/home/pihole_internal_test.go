@@ -88,3 +88,25 @@ func TestWebAPI_HandlePiholeGetShields(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, shields, 5)
 }
+
+func TestWebAPI_HandlePiholeHomeTools(t *testing.T) {
+	web := newTestWeb(t, nil)
+
+	// Bedtime status
+	req := httptest.NewRequest(http.MethodGet, "/control/pihole/bedtime", nil)
+	rw := httptest.NewRecorder()
+	web.handlePiholeGetBedtime(rw, req)
+	require.Equal(t, http.StatusOK, rw.Code)
+
+	// WoL validation
+	reqWol := httptest.NewRequest(http.MethodPost, "/control/pihole/wol", strings.NewReader(`{"mac":"invalid"}`))
+	rwWol := httptest.NewRecorder()
+	web.handlePiholeWOL(rwWol, reqWol)
+	assert.Equal(t, http.StatusBadRequest, rwWol.Code)
+
+	// Port check validation
+	reqPort := httptest.NewRequest(http.MethodPost, "/control/pihole/port_check", strings.NewReader(`{"host":"","port":""}`))
+	rwPort := httptest.NewRecorder()
+	web.handlePiholePortCheck(rwPort, reqPort)
+	assert.Equal(t, http.StatusBadRequest, rwPort.Code)
+}

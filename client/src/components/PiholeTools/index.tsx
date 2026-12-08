@@ -63,7 +63,27 @@ interface DebugReportResp {
     http_port: number;
 }
 
-type ActiveTab = 'inspector' | 'shields' | 'network' | 'cli' | 'gravity';
+interface HomeDevice {
+    ip: string;
+    mac: string;
+    type: string;
+}
+
+interface PortCheckResult {
+    host: string;
+    port: string;
+    online: boolean;
+    latency_ms: number;
+    error?: string;
+}
+
+interface BedtimeState {
+    active: boolean;
+    until_unix: number;
+    remaining_sec: number;
+}
+
+type ActiveTab = 'inspector' | 'shields' | 'network' | 'cli' | 'gravity' | 'home';
 
 const GRAVITY_PRESETS = [
     {
@@ -111,7 +131,7 @@ const PiholeTools = () => {
     const location = useLocation();
     const getTabFromSearch = (search: string): ActiveTab => {
         const t = new URLSearchParams(search).get('tab');
-        if (t === 'shields' || t === 'network' || t === 'cli' || t === 'gravity' || t === 'inspector') {
+        if (t === 'shields' || t === 'network' || t === 'cli' || t === 'gravity' || t === 'inspector' || t === 'home') {
             return t;
         }
         return 'inspector';
@@ -154,6 +174,16 @@ const PiholeTools = () => {
     const [tailLogs, setTailLogs] = useState<QueryLogEntry[]>([]);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+    // Home Control (Bedtime, LAN Devices + WoL, Port Checker)
+    const [bedtime, setBedtime] = useState<BedtimeState>({ active: false, until_unix: 0, remaining_sec: 0 });
+    const [homeDevices, setHomeDevices] = useState<HomeDevice[]>([]);
+    const [devicesLoading, setDevicesLoading] = useState(false);
+    const [manualMac, setManualMac] = useState('');
+    const [checkHost, setCheckHost] = useState('192.168.1.1');
+    const [checkPort, setCheckPort] = useState('80');
+    const [portResult, setPortResult] = useState<PortCheckResult | null>(null);
+    const [portChecking, setPortChecking] = useState(false);
+
     const notify = (type: 'success' | 'danger' | 'info', text: string) => {
         setBannerMsg({ type, text });
     };
@@ -188,6 +218,27 @@ const PiholeTools = () => {
         }
     }, []);
 
+    const loadBedtime = useCallback(async () => {
+        try {
+            const res = await fetch('control/pihole/bedtime');
+            if (res.ok) setBedtime(await res.json());
+        } catch {
+            // ignore
+        }
+    }, []);
+
+    const loadHomeDevices = useCallback(async () => {
+        setDevicesLoading(true);
+        try {
+            const res = await fetch('control/pihole/home_devices');
+            if (res.ok) setHomeDevices(await res.json());
+        } catch {
+            // ignore
+        } finally {
+            setDevicesLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
         setActiveTab(getTabFromSearch(location.search));
     }, [location.search]);
@@ -196,7 +247,9 @@ const PiholeTools = () => {
         loadSystemInfo();
         loadShields();
         loadTailLogs();
-    }, [loadSystemInfo, loadShields, loadTailLogs]);
+        loadBedtime();
+        loadHomeDevices();
+    }, [loadSystemInfo, loadShields, loadTailLogs, loadBedtime, loadHomeDevices]);
 
     useEffect(() => {
         if (!tailEnabled) return undefined;
@@ -371,6 +424,71 @@ const PiholeTools = () => {
             loadSystemInfo();
         } catch (err: any) {
             notify('danger', `Failed to save Local DNS record: ${err?.message || 'Unknown error'}`);
+        }
+    };
+
+    const handleSetBedtime = async (enable: boolean, minutes = 0) => {
+        try {
+            const res = await fetch('control/pihole/bedtime/set', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enable, minutes }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const data: BedtimeState = await res.json();
+            setBedtime(data);
+            loadSystemInfo();
+            notify(
+                'success',
+                enable
+                    ? isHe
+                        ? `מצב שעת שינה הופעל ל-${minutes} דקות`
+                        : `Bedtime Mode enabled for ${minutes} minutes`
+                    : isHe
+                      ? 'מצב שעת שינה כובה'
+                      : 'Bedtime Mode disabled',
+            );
+        } catch (err: any) {
+            notify('danger', `Bedtime error: ${err?.message || 'Unknown error'}`);
+        }
+    };
+
+    const handleSendWOL = async (mac: string) => {
+        const clean = mac.trim();
+        if (!clean) return;
+        try {
+            const res = await fetch('control/pihole/wol', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mac: clean }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
+            notify(
+                'success',
+                isHe
+                    ? `חבילת הדלקה (Wake-on-LAN) נשלחה אל ${data.mac}`
+                    : `Wake-on-LAN magic packet sent to ${data.mac}`,
+            );
+        } catch (err: any) {
+            notify('danger', `Wake-on-LAN failed: ${err?.message || 'Invalid MAC'}`);
+        }
+    };
+
+    const handleCheckPort = async (hostVal: string, portVal: string) => {
+        setPortChecking(true);
+        try {
+            const res = await fetch('control/pihole/port_check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ host: hostVal.trim(), port: portVal.trim() }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            setPortResult(await res.json());
+        } catch (err: any) {
+            notify('danger', `Port check failed: ${err?.message || 'Unknown error'}`);
+        } finally {
+            setPortChecking(false);
         }
     };
 
@@ -605,9 +723,203 @@ const PiholeTools = () => {
                         {tabBtn('network', isHe ? 'בדיקת מהירות DNS ו-Local DNS' : 'DNS Benchmark & Local DNS')}
                         {tabBtn('cli', isHe ? 'טרמינל Pi-hole ודיאגנוסטיקה' : 'Pi-hole Web CLI & Debug')}
                         {tabBtn('gravity', isHe ? 'מאגר Gravity ויומן חי' : 'Gravity Hub & Live Tail')}
+                        {tabBtn('home', isHe ? 'ניהול הבית (WoL ושינה)' : 'Home Control (WoL & Bedtime)')}
                     </div>
                 </div>
             </div>
+
+            {activeTab === 'home' && (
+                <div className="row row-cards">
+                    {/* Bedtime / Study Mode */}
+                    <div className="col-lg-6">
+                        <div className="card">
+                            <div className="card-header d-flex justify-content-between align-items-center">
+                                <h3 className="card-title">
+                                    {isHe ? 'מצב שעת שינה / לימודים (חסימה זמנית)' : 'Home Bedtime & Study Mode'}
+                                </h3>
+                                <span className={`badge ${bedtime.active ? 'badge-danger' : 'badge-secondary'}`}>
+                                    {bedtime.active
+                                        ? isHe
+                                            ? `פעיל (${Math.ceil(bedtime.remaining_sec / 60)} דק׳)`
+                                            : `ACTIVE (${Math.ceil(bedtime.remaining_sec / 60)}m left)`
+                                        : isHe
+                                          ? 'כבוי'
+                                          : 'OFF'}
+                                </span>
+                            </div>
+                            <div className="card-body">
+                                <p className="text-muted">
+                                    {isHe
+                                        ? 'חוסם זמנית את YouTube, TikTok, Instagram, Roblox, Twitch, Netflix ו-Discord לכל הרשת הביתית ומשחרר אוטומטית בסיום.'
+                                        : 'Temporarily blocks YouTube, TikTok, Instagram, Roblox, Twitch, Netflix & Discord across the home network and auto-restores when time is up.'}
+                                </p>
+                                <div className="d-flex flex-wrap" style={{ gap: '8px' }}>
+                                    {[15, 30, 60, 120, 480].map((mins) => (
+                                        <button
+                                            key={mins}
+                                            type="button"
+                                            className="btn btn-sm btn-outline-danger"
+                                            onClick={() => handleSetBedtime(true, mins)}>
+                                            {mins >= 60 ? `${mins / 60}h` : `${mins}m`}
+                                        </button>
+                                    ))}
+                                    {bedtime.active && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-success"
+                                            onClick={() => handleSetBedtime(false, 0)}>
+                                            {isHe ? 'בטל וחזור לשגרה' : 'Disable & Restore'}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Smart Home & HomeLab Port/Service Checker */}
+                    <div className="col-lg-6">
+                        <div className="card">
+                            <div className="card-header">
+                                <h3 className="card-title">
+                                    {isHe ? 'בדיקת שירותי בית חכם ו-HomeLab' : 'Smart Home & HomeLab Service Checker'}
+                                </h3>
+                            </div>
+                            <div className="card-body">
+                                <div className="d-flex flex-wrap mb-2" style={{ gap: '8px' }}>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        style={{ flex: '1 1 160px' }}
+                                        placeholder="192.168.1.1"
+                                        value={checkHost}
+                                        onChange={(e) => setCheckHost(e.target.value)}
+                                    />
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        style={{ width: '90px' }}
+                                        placeholder="80"
+                                        value={checkPort}
+                                        onChange={(e) => setCheckPort(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="btn btn-info"
+                                        disabled={portChecking}
+                                        onClick={() => handleCheckPort(checkHost, checkPort)}>
+                                        {portChecking ? (isHe ? 'בודק...' : 'Checking...') : isHe ? 'בדוק' : 'Ping Port'}
+                                    </button>
+                                </div>
+                                <div className="d-flex flex-wrap mb-3" style={{ gap: '6px' }}>
+                                    {[
+                                        { label: 'Router :80', h: '192.168.1.1', p: '80' },
+                                        { label: 'Home Assistant :8123', h: 'homeassistant.local', p: '8123' },
+                                        { label: 'NAS :5000', h: '192.168.1.10', p: '5000' },
+                                        { label: 'Plex :32400', h: '127.0.0.1', p: '32400' },
+                                    ].map((pre) => (
+                                        <button
+                                            key={pre.label}
+                                            type="button"
+                                            className="btn btn-xs btn-outline-primary"
+                                            onClick={() => {
+                                                setCheckHost(pre.h);
+                                                setCheckPort(pre.p);
+                                                handleCheckPort(pre.h, pre.p);
+                                            }}>
+                                            {pre.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                {portResult && (
+                                    <div className="p-2 rounded border d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <code>{portResult.host}:{portResult.port}</code>
+                                        </div>
+                                        <div>
+                                            <span className={`badge ${portResult.online ? 'badge-success' : 'badge-danger'}`}>
+                                                {portResult.online
+                                                    ? `ONLINE (${portResult.latency_ms} ms)`
+                                                    : 'OFFLINE'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* LAN Devices & Wake-on-LAN */}
+                    <div className="col-lg-12">
+                        <div className="card">
+                            <div className="card-header d-flex justify-content-between align-items-center flex-wrap" style={{ gap: '8px' }}>
+                                <h3 className="card-title">
+                                    {isHe ? 'מכשירים ברשת הביתית + Wake-on-LAN' : 'Home LAN Devices & Wake-on-LAN (WoL)'}
+                                </h3>
+                                <div className="d-flex align-items-center flex-wrap" style={{ gap: '8px' }}>
+                                    <input
+                                        type="text"
+                                        className="form-control form-control-sm"
+                                        style={{ width: '175px' }}
+                                        placeholder="AA:BB:CC:DD:EE:FF"
+                                        value={manualMac}
+                                        onChange={(e) => setManualMac(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-warning"
+                                        onClick={() => handleSendWOL(manualMac)}>
+                                        {isHe ? 'הדלק MAC' : 'Wake MAC'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-primary"
+                                        disabled={devicesLoading}
+                                        onClick={loadHomeDevices}>
+                                        {devicesLoading ? (isHe ? 'סורק...' : 'Scanning...') : isHe ? 'סרוק רשת' : 'Scan LAN'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="table-responsive">
+                                <table className="table card-table table-vcenter text-nowrap">
+                                    <thead>
+                                        <tr>
+                                            <th>{isHe ? 'כתובת IP' : 'IP Address'}</th>
+                                            <th>{isHe ? 'כתובת MAC' : 'MAC Address'}</th>
+                                            <th>{isHe ? 'סוג' : 'Type'}</th>
+                                            <th>{isHe ? 'הדלקה מרחוק' : 'Wake-on-LAN'}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {homeDevices.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={4} className="text-center text-muted">
+                                                    {isHe ? 'לא נמצאו מכשירים בטבלת ARP.' : 'No LAN devices found in ARP table.'}
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            homeDevices.slice(0, 20).map((dev) => (
+                                                <tr key={`${dev.ip}-${dev.mac}`}>
+                                                    <td><strong>{dev.ip}</strong></td>
+                                                    <td><code>{dev.mac}</code></td>
+                                                    <td><span className="badge badge-info">{dev.type}</span></td>
+                                                    <td>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-xs btn-outline-warning"
+                                                            onClick={() => handleSendWOL(dev.mac)}>
+                                                            {isHe ? 'הדלק (WoL)' : 'Wake (WoL)'}
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {activeTab === 'inspector' && (
                 <div className="row row-cards">

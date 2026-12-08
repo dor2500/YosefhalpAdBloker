@@ -22,6 +22,7 @@
 - **Gravity Hub**: One-click installation of popular Pi-hole & AdGuard blocklists (*StevenBlack Unified Hosts*, *HaGeZi Multi PRO*, *OISD Big*, *Firebog / AdGuard DNS*).
 - **Live DNS Tail (`pihole -t`)**: Real-time auto-refreshing DNS query stream with color-coded Blocked / Cached / Allowed badges and instant Block/Allow actions.
 - **System Telemetry & Cache Controls**: Live CPU, RAM, Goroutines, Uptime, one-click **Flush DNS Cache** (`pihole restartdns`), **Update Gravity Lists** (`pihole -g`), and **Quick Regex Rule Builder** (Smart TV telemetry, TikTok/ByteDance, Windows telemetry, crypto miners).
+- **Home Control Suite**: **Home Bedtime & Study Mode** (timed network-wide distraction block with auto-restore), **LAN Device Scanner & Wake-on-LAN (WoL)** magic-packet sender, and **Smart Home / HomeLab Port Checker** (Router, Home Assistant, NAS, Plex).
 
 ---
 
@@ -61,6 +62,11 @@
 ### Pi-hole Interactive Web CLI & Debug Diagnostics (`pihole -d`)
 <p align="center">
   <img src="docs/screenshots/pihole-cli.png" alt="YosefhalpAdBloker Web CLI and Debug" width="900" />
+</p>
+
+### Home Control (Bedtime Timer, LAN Devices + Wake-on-LAN, Smart Home Port Checker)
+<p align="center">
+  <img src="docs/screenshots/pihole-home.png" alt="YosefhalpAdBloker Home Control" width="900" />
 </p>
 
 ### DNS Blocklists, Query Log, DNS Settings & Setup Guide
