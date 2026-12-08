@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YosefhalpAdBloker — גלריית מסכי המערכת</title>
+  <link rel="icon" type="image/jpeg" href="../client/public/assets/yosefhalp-logo.jpg" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: radial-gradient(circle at top right, #182347 0%, #0b1020 55%, #070a14 100%) fixed;
+      color: #e8eefc;
+      padding: 32px 20px 60px;
+    }
+    .container { max-width: 1320px; margin: 0 auto; }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 24px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #161b2e 0%, #1d2846 60%, #2a1d47 100%);
+      border: 1px solid rgba(92, 124, 250, 0.45);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      margin-bottom: 32px;
+    }
+    .hero img {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #22b8cf;
+      box-shadow: 0 0 20px rgba(34,184,207,0.55);
+    }
+    .hero h1 { margin: 0; font-size: 1.8rem; }
+    .hero p { margin: 6px 0 0; color: #9aa8cc; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 22px;
+    }
+    .card {
+      background: #141c36;
+      border: 1px solid rgba(92, 124, 250, 0.28);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(4, 8, 20, 0.45);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: #22b8cf;
+    }
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(92, 124, 250, 0.18);
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 184, 207, 0.2);
+      color: #66d9e8;
+      border: 1px solid rgba(34, 184, 207, 0.4);
+    }
+    .card img {
+      width: 100%;
+      display: block;
+      cursor: zoom-in;
+      background: #0b1020;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 20, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 9999;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 94vh;
+      border-radius: 10px;
+      border: 2px solid #22b8cf;
+      box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <img src="../client/public/assets/yosefhalp-logo.jpg" alt="YosefhalpAdBloker" />
+      <div>
+        <h1>YosefhalpAdBloker — גלריית מסכי המערכת</h1>
+        <p>AdGuard Home + Pi-hole Power Suite + ניהול הבית (עברית RTL &amp; אנגלית) — לחץ על כל תמונה להגדלה</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="card-header"><span>לוח בקרה ראשי (עברית RTL)</span><span class="badge">Dashboard HE</span></div><img src="screenshots/dashboard-he.png" alt="Dashboard Hebrew" /></div>
+      <div class="card"><div class="card-header"><span>לוח בקרה ראשי (English)</span><span class="badge">Dashboard EN</span></div><img src="screenshots/dashboard.png" alt="Dashboard English" /></div>
+      <div class="card"><div class="card-header"><span>ניהול הבית — שעת שינה, WoL וסורק רשת</span><span class="badge">Home Control</span></div><img src="screenshots/pihole-home.png" alt="Home Control" /></div>
+      <div class="card"><div class="card-header"><span>חבילת Pi-hole (עברית RTL)</span><span class="badge">Pi-hole HE</span></div><img src="screenshots/pihole-tools-he.png" alt="Pi-hole Tools HE" /></div>
+      <div class="card"><div class="card-header"><span>בודק דומיינים (pihole -q) ו-Teleporter</span><span class="badge">Inspector</span></div><img src="screenshots/pihole-tools.png" alt="Pi-hole Tools" /></div>
+      <div class="card"><div class="card-header"><span>מגיני קטגוריות ומצב פוקוס</span><span class="badge">Category Shields</span></div><img src="screenshots/pihole-shields.png" alt="Category Shields" /></div>
+      <div class="card"><div class="card-header"><span>בדיקת מהירות DNS חיה ו-Local DNS</span><span class="badge">DNS Benchmark</span></div><img src="screenshots/pihole-benchmark.png" alt="DNS Benchmark" /></div>
+      <div class="card"><div class="card-header"><span>טרמינל Web CLI ודיאגנוסטיקה (pihole -d)</span><span class="badge">Web CLI</span></div><img src="screenshots/pihole-cli.png" alt="Web CLI" /></div>
+      <div class="card"><div class="card-header"><span>מסך התחברות ממותג</span><span class="badge">Login</span></div><img src="screenshots/login.png" alt="Login" /></div>
+      <div class="card"><div class="card-header"><span>רשימות חסימה (DNS Blocklists)</span><span class="badge">Filters</span></div><img src="screenshots/filters.png" alt="Filters" /></div>
+      <div class="card"><div class="card-header"><span>יומן שאילתות (Query Log)</span><span class="badge">Logs</span></div><img src="screenshots/query-log.png" alt="Query Log" /></div>
+      <div class="card"><div class="card-header"><span>הגדרות DNS ומדריך הגדרה</span><span class="badge">Settings</span></div><img src="screenshots/settings-dns.png" alt="DNS Settings" /></div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+  <script>
+    document.querySelectorAll('.card img').forEach((img) => {
+      img.addEventListener('click', () => {
+        document.getElementById('lightbox-img').src = img.src;
+        document.getElementById('lightbox').classList.add('open');
+      });
+    });
+  </script>
+</body>
+</html>
