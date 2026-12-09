@@ -205,28 +205,30 @@ const App = () => {
 
             <Header />
 
-            <ProtectionTimer />
+            <main className="yosef-main">
+                <ProtectionTimer />
 
-            <div className="container container--wrap pb-5 pt-5">
-                {processing && <Loading />}
+                <div className="container-fluid yosef-content-wrap pb-5 pt-4">
+                    {processing && <Loading />}
 
-                {!isCoreRunning && (
-                    <div className="row row-cards">
-                        <div className="col-lg-12">
-                            <Status reloadPage={reloadPage} message="dns_start" />
+                    {!isCoreRunning && (
+                        <div className="row row-cards">
+                            <div className="col-lg-12">
+                                <Status reloadPage={reloadPage} message="dns_start" />
 
-                            <Loading />
+                                <Loading />
+                            </div>
                         </div>
-                    </div>
-                )}
-                {!processing &&
-                    isCoreRunning &&
-                    ROUTES.map((route, index) => (
-                        <Route key={index} exact={route.exact} path={route.path} component={route.component} />
-                    ))}
-            </div>
+                    )}
+                    {!processing &&
+                        isCoreRunning &&
+                        ROUTES.map((route, index) => (
+                            <Route key={index} exact={route.exact} path={route.path} component={route.component} />
+                        ))}
+                </div>
 
-            <Footer />
+                <Footer />
+            </main>
 
             <Toasts />
 

@@ -623,8 +623,8 @@ const PiholeTools = () => {
             <PageTitle
                 title={
                     isHe
-                        ? 'YosefhalpAdBloker — חבילת Pi-hole וכלי סייבר'
-                        : 'YosefhalpAdBloker — Pi-hole & Cyber Ops Suite'
+                        ? 'YosefhalpAdBloker — מרכז סייבר וניהול הבית'
+                        : 'YosefhalpAdBloker — Cyber & Home Command Suite'
                 }
             />
 
@@ -662,7 +662,7 @@ const PiholeTools = () => {
                             />
                             <div>
                                 <h3 className="m-0" style={{ color: '#fff', fontWeight: 800 }}>
-                                    {isHe ? 'חבילת הכוח של YosefhalpAdBloker' : 'YosefhalpAdBloker Power Suite'}
+                                    {isHe ? 'מרכז השליטה של YosefhalpAdBloker' : 'YosefhalpAdBloker Cyber Suite'}
                                 </h3>
                                 <div className="mt-1" style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.88rem' }}>
                                     {sysInfo

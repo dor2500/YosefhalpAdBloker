@@ -1,207 +1,243 @@
-.nav-tabs .nav-link.active {
-    border-color: var(--btn-success-bgcolor);
-    color: var(--btn-success-bgcolor);
-    background: transparent;
-}
+/* YosefhalpAdBloker Cyber-Glass Sidebar Navigation */
 
-.nav-tabs .nav-link.active:hover {
-    border-color: #4b9400;
-    color: #4b9400;
-}
-
-.nav-icon {
-    width: 15px;
-    height: 15px;
-    margin-right: 6px;
-    stroke: #9aa0ac;
-}
-
-.nav-tabs .nav-link.active .nav-icon,
-.nav-tabs .nav-item.show .nav-icon {
-    stroke: var(--green-74);
-}
-
-.nav-tabs .nav-link.active:hover .nav-icon,
-.nav-tabs .nav-item.show:hover .nav-icon {
-    stroke: #58a273;
-}
-
-.nav-tabs .nav-link {
-    width: 100%;
-    border: 0;
-    padding: 20px 0;
-}
-
-.header {
-    position: relative;
-    padding: 5px 0;
-    z-index: 102;
-}
-
-.mobile-menu {
+.yosef-sidebar {
     position: fixed;
-    z-index: 103;
     top: 0;
-    right: calc(100% + 5px);
-    display: block;
-    width: 250px;
-    height: 100vh;
-    transition: transform 0.3s ease;
-    background-color: var(--header-bgcolor);
+    left: 0;
+    bottom: 0;
+    width: 264px;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, rgba(13, 18, 36, 0.96) 0%, rgba(10, 14, 28, 0.98) 100%);
+    backdrop-filter: blur(18px);
+    border-right: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.45);
+    transition: transform 0.25s ease;
+}
+
+[dir='rtl'] .yosef-sidebar {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+}
+
+.yosef-sidebar__brand {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.yosef-brand-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none !important;
+}
+
+.yosef-brand-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.yosef-brand-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #22d3ee;
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
+}
+
+.yosef-pulse-dot {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #0d1224;
+}
+
+.yosef-pulse-dot.is-on {
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+}
+
+.yosef-pulse-dot.is-off {
+    background: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+}
+
+.yosef-brand-title {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.yosef-brand-sub {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.yosef-sidebar__scroll {
+    flex: 1;
     overflow-y: auto;
+    padding: 14px 12px 24px;
 }
 
-.mobile-menu--active {
-    transform: translateX(255px);
-    box-shadow: 15px 0 50px rgba(0, 0, 0, 0.1);
+.yosef-nav-group {
+    margin-bottom: 18px;
 }
 
-.nav-tabs .nav-link--back {
-    height: 63px;
-    padding: 20px 0 21px;
+.yosef-nav-label {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #64748b;
+    padding: 0 10px 6px;
+}
+
+.yosef-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    margin-bottom: 3px;
+    border-radius: 10px;
+    color: #cbd5e1 !important;
+    font-size: 0.87rem;
+    font-weight: 500;
+    text-decoration: none !important;
+    transition: all 0.16s ease;
+    border: 1px solid transparent;
+}
+
+.yosef-nav-item:hover {
+    background: rgba(56, 189, 248, 0.08);
+    color: #ffffff !important;
+}
+
+.yosef-nav-item--active {
+    background: linear-gradient(90deg, rgba(34, 211, 238, 0.18), rgba(139, 92, 246, 0.16));
+    border-color: rgba(34, 211, 238, 0.35);
+    color: #ffffff !important;
     font-weight: 600;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.16);
 }
 
-.nav-tabs .nav-link--account {
-    max-width: 160px;
-    font-size: 0.9rem;
-    text-overflow: ellipsis;
-    overflow: hidden;
+.yosef-nav-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    stroke: #94a3b8;
 }
 
-.header-brand-img {
-    height: 24px;
+.yosef-nav-item--active .yosef-nav-icon {
+    stroke: #22d3ee;
 }
 
-.nav-tabs .nav-item.show .nav-link {
-    color: var(--green-74);
-    background-color: #fff;
-    border-bottom-color: var(--green-74);
+.yosef-sidebar__footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.header__right {
+/* Main workspace offset for desktop sidebar */
+.yosef-main {
+    margin-left: 264px;
+    min-height: 100vh;
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 100px;
+    flex-direction: column;
 }
 
-.header__logout {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 25px;
-    height: 25px;
-    min-width: 25px;
-    padding: 2px;
-    margin-left: 10px;
-    color: #9aa0ac;
+[dir='rtl'] .yosef-main {
+    margin-left: 0;
+    margin-right: 264px;
 }
 
-.header__logout:hover,
-.header__logout:focus {
-    color: #6e7687;
-}
-
-.header__logout-icon {
-    height: 100%;
-}
-
-.header__row {
-    display: flex;
-    align-items: center;
-}
-
-.header__container {
+.yosef-content-wrap {
+    max-width: 1420px;
     width: 100%;
-    max-width: 1200px;
-    padding-right: 0.75rem;
-    padding-left: 0.75rem;
-    margin-right: auto;
-    margin-left: auto;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+    flex: 1;
 }
 
-.header__column:last-child {
-    margin-left: auto;
+/* Mobile top bar */
+.yosef-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: rgba(13, 18, 36, 0.96);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    position: sticky;
+    top: 0;
+    z-index: 1030;
 }
 
-.nav-tabs {
-    margin: 0;
+.yosef-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #fff !important;
+    font-weight: 700;
+    text-decoration: none !important;
 }
 
-@media screen and (min-width: 992px) {
-    .header {
-        padding: 0;
-    }
-
-    .nav-tabs .nav-link {
-        width: auto;
-        border-bottom: 1px solid transparent;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-
-    .mobile-menu {
-        position: static;
-        display: flex;
-        padding: 0;
-        width: auto;
-        height: auto;
-        box-shadow: none;
-        overflow: initial;
-    }
-
-    .mobile-menu--active {
-        transform: none;
-        box-shadow: none;
-    }
-
-    .nav-icon {
-        display: none;
-    }
-
-    .nav-icon--gray {
-        color: #9aa0ac;
-    }
-
-    .nav-icon--white {
-        color: #fff;
-    }
-
-    .header-brand-img {
-        height: 32px;
-    }
-
-    .header__logout {
-        width: 35px;
-        height: 35px;
-        padding: 5px;
-    }
-
-    .header__row {
-        justify-content: space-between;
-    }
-
-    .header__column:last-child {
-        margin-left: 0;
-    }
-
-    .nav-tabs {
-        margin: 0 -0.75rem;
-    }
+.yosef-mobile-brand img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid #22d3ee;
 }
 
-@media screen and (min-width: 1280px) {
-    .nav-tabs .nav-link {
-        font-size: 14px;
-    }
-
-    .nav-icon {
-        display: block;
-    }
+.yosef-status-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
 }
 
-.dns-status {
-    padding: 0.35em 0.5em;
-    line-height: 10px;
+.yosef-status-pill.is-on {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.yosef-status-pill.is-off {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.yosef-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 1035;
+}
+
+@media (max-width: 991.98px) {
+    .yosef-sidebar {
+        transform: translateX(-100%);
+    }
+    [dir='rtl'] .yosef-sidebar {
+        transform: translateX(100%);
+    }
+    .yosef-sidebar--open {
+        transform: translateX(0) !important;
+    }
+    .yosef-main {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
 }

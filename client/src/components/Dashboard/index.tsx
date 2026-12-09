@@ -181,16 +181,16 @@ const Dashboard = ({
 
             {!statsProcessing && (
                 <div className="row row-cards dashboard">
-                    <div className="col-lg-12">
+                    {/* Bento Hero Row */}
+                    <div className="col-lg-7 mb-4">
                         <div
-                            className="card mb-4"
+                            className="card h-100"
                             style={{
-                                background: 'linear-gradient(135deg, #161b2e 0%, #1f2a48 55%, #2b1e4a 100%)',
-                                color: '#ffffff',
-                                border: '1px solid rgba(92, 124, 250, 0.45)',
-                                boxShadow: '0 8px 24px rgba(28, 35, 64, 0.25)',
-                                overflow: 'hidden',
+                                background:
+                                    'linear-gradient(135deg, rgba(16, 24, 48, 0.92) 0%, rgba(30, 27, 75, 0.88) 100%)',
+                                border: '1px solid rgba(56, 189, 248, 0.35)',
                                 position: 'relative',
+                                overflow: 'hidden',
                             }}>
                             <img
                                 src="assets/yosefhalp-logo.jpg"
@@ -198,108 +198,146 @@ const Dashboard = ({
                                 aria-hidden="true"
                                 style={{
                                     position: 'absolute',
-                                    right: '-20px',
+                                    right: isHe ? 'auto' : '-25px',
+                                    left: isHe ? '-25px' : 'auto',
                                     top: '50%',
                                     transform: 'translateY(-50%)',
                                     width: '210px',
                                     height: '210px',
                                     borderRadius: '50%',
-                                    opacity: 0.14,
+                                    opacity: 0.12,
                                     pointerEvents: 'none',
                                     objectFit: 'cover',
                                 }}
                             />
-                            <div className="card-body d-flex flex-wrap align-items-center justify-content-between" style={{ gap: '16px', position: 'relative', zIndex: 1 }}>
+                            <div className="card-body d-flex flex-column justify-content-between" style={{ position: 'relative', zIndex: 1, gap: '16px' }}>
                                 <div className="d-flex align-items-center" style={{ gap: '18px' }}>
                                     <img
                                         src="assets/yosefhalp-logo.jpg"
                                         alt="YosefhalpAdBloker"
                                         style={{
-                                            width: '74px',
-                                            height: '74px',
+                                            width: '78px',
+                                            height: '78px',
                                             borderRadius: '50%',
                                             objectFit: 'cover',
-                                            border: '3px solid #22b8cf',
-                                            boxShadow: '0 0 18px rgba(34, 184, 207, 0.55)',
+                                            border: '3px solid #22d3ee',
+                                            boxShadow: '0 0 22px rgba(34, 211, 238, 0.55)',
                                             flexShrink: 0,
                                         }}
                                     />
                                     <div>
-                                        <div className="d-flex align-items-center flex-wrap" style={{ gap: '10px' }}>
-                                            <h3 className="m-0" style={{ color: '#ffffff', fontWeight: 800, letterSpacing: '-0.02em' }}>
+                                        <div className="d-flex align-items-center flex-wrap" style={{ gap: '8px' }}>
+                                            <h2 className="m-0" style={{ color: '#fff', fontWeight: 800, letterSpacing: '-0.02em' }}>
                                                 YosefhalpAdBloker
-                                            </h3>
+                                            </h2>
                                             <span
                                                 className="badge"
                                                 style={{
-                                                    backgroundColor: protectionEnabled ? '#2fb344' : '#d63939',
-                                                    color: '#fff',
-                                                    fontSize: '0.72rem',
+                                                    background: protectionEnabled ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)',
+                                                    color: protectionEnabled ? '#34d399' : '#f87171',
+                                                    border: `1px solid ${protectionEnabled ? '#10b981' : '#ef4444'}`,
                                                 }}>
                                                 {isHe
                                                     ? protectionEnabled
                                                         ? 'הגנת DNS פעילה'
                                                         : 'הגנה מושהית'
                                                     : protectionEnabled
-                                                      ? 'DNS SHIELD ACTIVE'
+                                                      ? 'SHIELD ONLINE'
                                                       : 'SHIELD PAUSED'}
                                             </span>
-                                            <span
-                                                className="badge"
-                                                style={{
-                                                    backgroundColor: 'rgba(121, 80, 242, 0.35)',
-                                                    border: '1px solid rgba(177, 151, 252, 0.5)',
-                                                    color: '#e5dbff',
-                                                    fontSize: '0.72rem',
-                                                }}>
-                                                {isHe ? 'מהדורת AdGuard + Pi-hole' : 'AdGuard + Pi-hole Edition'}
-                                            </span>
                                         </div>
-                                        <p className="m-0 mt-1" style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.9rem' }}>
+                                        <p className="m-0 mt-2" style={{ color: '#cbd5e1', fontSize: '0.88rem' }}>
                                             {isHe
-                                                ? 'חסימת פרסומות רשתית ב-DNS, מגיני קטגוריות, בדיקת מהירות DNS חיה, Web CLI, גיבוי Teleporter ו-Gravity.'
-                                                : 'Network-wide DNS AdBlocking, Category Shields, Live DNS Speed Benchmark, Web CLI (pihole), Teleporter & Gravity Hub.'}
+                                                ? 'מרכז שליטה רשתי: חסימת פרסומות, ניהול הבית (WoL + שעת שינה), מגיני קטגוריות, בדיקת מהירות DNS ו-Web CLI.'
+                                                : 'Next-gen Home DNS Command OS: AdBlocking, Home Control (WoL + Bedtime), Category Shields, DNS Speed Benchmark & Web CLI.'}
                                         </p>
                                     </div>
                                 </div>
-                                <div className="d-flex align-items-center flex-wrap" style={{ gap: '8px' }}>
-                                    <RouterLink
-                                        to="/pihole-tools"
-                                        className="btn btn-sm"
-                                        style={{
-                                            background: 'linear-gradient(90deg, #22b8cf, #5c7cfa)',
-                                            color: '#fff',
-                                            border: 'none',
-                                            fontWeight: 600,
-                                            whiteSpace: 'nowrap',
-                                        }}>
-                                        {isHe ? 'חבילת Pi-hole' : 'Pi-hole Suite'}
-                                    </RouterLink>
-                                    <RouterLink
-                                        to="/pihole-tools?tab=shields"
-                                        className="btn btn-sm btn-outline-info"
-                                        style={{ whiteSpace: 'nowrap' }}>
-                                        {isHe ? 'מגיני קטגוריות' : 'Category Shields'}
-                                    </RouterLink>
-                                    <RouterLink
-                                        to="/pihole-tools?tab=network"
-                                        className="btn btn-sm btn-outline-light"
-                                        style={{ whiteSpace: 'nowrap' }}>
-                                        {isHe ? 'בדיקת מהירות DNS' : 'DNS Benchmark'}
-                                    </RouterLink>
-                                    <RouterLink
-                                        to="/pihole-tools?tab=cli"
-                                        className="btn btn-sm btn-outline-light"
-                                        style={{ whiteSpace: 'nowrap' }}>
-                                        {isHe ? 'טרמינל Web CLI' : 'Web CLI'}
-                                    </RouterLink>
-                                    <RouterLink
-                                        to="/pihole-tools?tab=home"
-                                        className="btn btn-sm btn-outline-warning"
-                                        style={{ whiteSpace: 'nowrap' }}>
-                                        {isHe ? 'ניהול הבית' : 'Home Control'}
-                                    </RouterLink>
+
+                                <div className="d-flex flex-wrap" style={{ gap: '10px' }}>
+                                    <div className="px-3 py-2 rounded" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                                        <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{isHe ? 'שאילתות DNS' : 'DNS QUERIES'}</div>
+                                        <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#38bdf8' }}>{stats.numDnsQueries}</div>
+                                    </div>
+                                    <div className="px-3 py-2 rounded" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                                        <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{isHe ? 'נחסמו' : 'BLOCKED'}</div>
+                                        <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f43f5e' }}>{stats.numBlockedFiltering}</div>
+                                    </div>
+                                    <div className="px-3 py-2 rounded" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                                        <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{isHe ? 'מצב מערכת' : 'ENGINE'}</div>
+                                        <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#a78bfa' }}>Cyber-Glass OS</div>
+                                    </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Bento Quick Action Tiles */}
+                    <div className="col-lg-5 mb-4">
+                        <div className="row h-100">
+                            <div className="col-6 mb-3">
+                                <RouterLink
+                                    to="/pihole-tools?tab=home"
+                                    className="card h-100 text-decoration-none"
+                                    style={{ border: '1px solid rgba(251, 191, 36, 0.35)' }}>
+                                    <div className="card-body d-flex flex-column justify-content-center p-3">
+                                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fbbf24' }}>HOME OS</div>
+                                        <div style={{ fontSize: '1rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
+                                            {isHe ? 'ניהול הבית ו-WoL' : 'Home Control'}
+                                        </div>
+                                        <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '4px' }}>
+                                            {isHe ? 'שעת שינה, LAN & WoL' : 'Bedtime, LAN & WoL'}
+                                        </div>
+                                    </div>
+                                </RouterLink>
+                            </div>
+                            <div className="col-6 mb-3">
+                                <RouterLink
+                                    to="/pihole-tools?tab=shields"
+                                    className="card h-100 text-decoration-none"
+                                    style={{ border: '1px solid rgba(244, 63, 94, 0.35)' }}>
+                                    <div className="card-body d-flex flex-column justify-content-center p-3">
+                                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fb7185' }}>FOCUS SHIELDS</div>
+                                        <div style={{ fontSize: '1rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
+                                            {isHe ? 'מגיני קטגוריות' : 'Category Shields'}
+                                        </div>
+                                        <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '4px' }}>
+                                            {isHe ? 'רשתות, גיימינג ו-AI' : 'Social, Gaming & AI'}
+                                        </div>
+                                    </div>
+                                </RouterLink>
+                            </div>
+                            <div className="col-6">
+                                <RouterLink
+                                    to="/pihole-tools?tab=network"
+                                    className="card h-100 text-decoration-none"
+                                    style={{ border: '1px solid rgba(34, 211, 238, 0.35)' }}>
+                                    <div className="card-body d-flex flex-column justify-content-center p-3">
+                                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#22d3ee' }}>SPEED &amp; LAN</div>
+                                        <div style={{ fontSize: '1rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
+                                            {isHe ? 'בדיקת מהירות DNS' : 'DNS Benchmark'}
+                                        </div>
+                                        <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '4px' }}>
+                                            {isHe ? 'מדידת Ping ו-Local DNS' : 'Live Ping & Local DNS'}
+                                        </div>
+                                    </div>
+                                </RouterLink>
+                            </div>
+                            <div className="col-6">
+                                <RouterLink
+                                    to="/pihole-tools?tab=cli"
+                                    className="card h-100 text-decoration-none"
+                                    style={{ border: '1px solid rgba(167, 139, 250, 0.35)' }}>
+                                    <div className="card-body d-flex flex-column justify-content-center p-3">
+                                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#a78bfa' }}>TERMINAL</div>
+                                        <div style={{ fontSize: '1rem', fontWeight: 700, color: '#fff', marginTop: '4px' }}>
+                                            {isHe ? 'טרמינל Web CLI' : 'Web CLI & Debug'}
+                                        </div>
+                                        <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '4px' }}>
+                                            {isHe ? 'פקודות ואבחון מערכת' : 'Commands & Diagnostics'}
+                                        </div>
+                                    </div>
+                                </RouterLink>
                             </div>
                         </div>
                     </div>

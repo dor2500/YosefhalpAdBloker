@@ -72,43 +72,37 @@
 }
 
 html {
-    background: #0b1020 !important;
-    background-color: #0b1020 !important;
+    background: #060913 !important;
+    background-color: #060913 !important;
 }
 
 body {
     margin: 0;
     padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-    background: radial-gradient(circle at top right, #182347 0%, #0b1020 55%, #070a14 100%) fixed !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(139, 92, 246, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        #060913 !important;
     color: var(--mcolor);
 }
 
-/* YosefhalpAdBloker Cyber-Shield UI Enhancements */
-.header {
-    background: linear-gradient(90deg, #0f162d 0%, #161e3d 55%, #1d183b 100%) !important;
-    border-bottom: 1px solid rgba(34, 184, 207, 0.35) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-}
-
-.page,
-.page-main,
-.content,
-.footer {
-    background: transparent !important;
-    background-color: transparent !important;
-}
-
+/* YosefhalpAdBloker Cyber-Glass Bento UI */
 .card {
-    border-radius: 12px !important;
-    background-color: var(--card-bgcolor) !important;
-    border: 1px solid var(--card-border-color) !important;
-    box-shadow: 0 8px 24px rgba(4, 8, 20, 0.4) !important;
+    border-radius: 18px !important;
+    background: rgba(15, 22, 42, 0.72) !important;
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(148, 163, 184, 0.14) !important;
+    box-shadow:
+        0 12px 32px rgba(2, 6, 23, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     color: var(--mcolor) !important;
 }
 
 .card-header {
-    border-bottom: 1px solid rgba(92, 124, 250, 0.18) !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+    background: transparent !important;
 }
 
 .card-title, .page-title, h1, h2, h3, h4, h5 {
